@@ -19,7 +19,7 @@
       --error: #dc2626;
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --background: #0f172a;
         --card: #1e293b;
         --border: #334155;
@@ -31,6 +31,18 @@
         --success: #4ade80;
         --error: #f87171;
       }
+    }
+    :root[data-theme="dark"] {
+      --background: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #8ab4f8;
+      --primary-foreground: #0f172a;
+      --secondary: #94a3b8;
+      --success: #4ade80;
+      --error: #f87171;
     }
   </style>
 </head>
@@ -65,11 +77,17 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.4</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.5</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-theme-toggle" onclick="cycleTheme()" title="החלף מצב יום/לילה" class="px-3 py-2.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition cursor-pointer">
+          <span id="theme-icon">🌓</span>
+        </button>
+        <button onclick="document.getElementById('display-settings').classList.toggle('hidden')" class="px-3.5 py-2.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition cursor-pointer">
+          ⚙️ תצוגה
+        </button>
         <button id="btn-drive-sync" onclick="syncToGoogleDrive()" class="px-4 py-2.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition cursor-pointer">
           ☁️ <span id="drive-sync-label">מצב מקומי</span>
         </button>
@@ -78,6 +96,35 @@
         </button>
       </div>
     </header>
+
+    <!-- Display Settings Panel -->
+    <div id="display-settings" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="font-bold">מצב תצוגה:</span>
+        <select id="set-theme" onchange="applyDisplaySettings()" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+          <option value="auto">🌓 אוטומטי</option>
+          <option value="light">☀️ יום (בהיר)</option>
+          <option value="dark">🌙 לילה (כהה)</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-bold">גודל טקסט:</span>
+        <select id="set-font" onchange="applyDisplaySettings()" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+          <option value="sm">קטן</option>
+          <option value="md" selected>רגיל</option>
+          <option value="lg">גדול</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-bold">צבע דגש:</span>
+        <select id="set-accent" onchange="applyDisplaySettings()" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+          <option value="blue">כחול (Google)</option>
+          <option value="purple">סגול</option>
+          <option value="rose">ורוד / קורל</option>
+          <option value="emerald">ירוק</option>
+        </select>
+      </div>
+    </div>
 
     <!-- Material 3 Navigation Tabs -->
     <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-2" role="tablist">
@@ -1253,7 +1300,55 @@
       }
     }
 
+    const ACCENT_MAP = {
+      blue: { light: '#1a73e8', dark: '#8ab4f8' },
+      purple: { light: '#7c3aed', dark: '#c4b5fd' },
+      rose: { light: '#e11d48', dark: '#fda4af' },
+      emerald: { light: '#059669', dark: '#6ee7b7' }
+    };
+
+    function cycleTheme() {
+      const sel = document.getElementById('set-theme');
+      const order = ['auto', 'light', 'dark'];
+      const next = order[(order.indexOf(sel.value) + 1) % order.length];
+      sel.value = next;
+      applyDisplaySettings();
+    }
+
+    function applyDisplaySettings() {
+      const theme = document.getElementById('set-theme').value;
+      const font = document.getElementById('set-font').value;
+      const accent = document.getElementById('set-accent').value;
+
+      if (theme === 'auto') {
+        document.documentElement.removeAttribute('data-theme');
+        document.getElementById('theme-icon').textContent = '🌓';
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('theme-icon').textContent = theme === 'dark' ? '🌙' : '☀️';
+      }
+
+      document.documentElement.style.fontSize = font === 'sm' ? '14px' : font === 'lg' ? '18px' : '16px';
+
+      const isDark = theme === 'dark' || (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const colors = ACCENT_MAP[accent] || ACCENT_MAP.blue;
+      document.documentElement.style.setProperty('--primary', isDark ? colors.dark : colors.light);
+
+      localStorage.setItem('stylist_display_v1', JSON.stringify({ theme, font, accent }));
+    }
+
+    function loadDisplaySettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('stylist_display_v1') || '{}');
+        if (saved.theme) document.getElementById('set-theme').value = saved.theme;
+        if (saved.font) document.getElementById('set-font').value = saved.font;
+        if (saved.accent) document.getElementById('set-accent').value = saved.accent;
+      } catch {}
+      applyDisplaySettings();
+    }
+
     // Init
+    loadDisplaySettings();
     loadState();
     selectShape(state.shape);
     renderStyles();
