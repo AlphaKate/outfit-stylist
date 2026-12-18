@@ -37,7 +37,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.6</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.7</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -657,6 +657,36 @@
       renderWardrobe();
     }
 
+    function renderMannequinPreview(shape, hasOuter, topImg, bottomImg) {
+      const widths = {
+        hourglass: { sh: 44, w: 24, h: 44 },
+        pear: { sh: 34, w: 28, h: 48 },
+        apple: { sh: 42, w: 40, h: 38 },
+        rectangle: { sh: 38, w: 34, h: 38 },
+        inverted: { sh: 48, w: 30, h: 34 }
+      }[shape] || { sh: 40, w: 30, h: 40 };
+
+      const cx = 50;
+      const topPath = `M${cx - widths.sh/2},24 L${cx + widths.sh/2},24 L${cx + widths.w/2},58 L${cx - widths.w/2},58 Z`;
+      const bottomPath = `M${cx - widths.w/2},60 L${cx + widths.w/2},60 L${cx + widths.h/2},108 L${cx + 4},108 L${cx},78 L${cx - 4},108 L${cx - widths.h/2},108 Z`;
+
+      return `
+        <div class="flex items-center justify-center gap-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <svg viewBox="0 0 100 120" class="w-20 h-24 shrink-0">
+            <circle cx="50" cy="12" r="7" fill="currentColor" class="text-[var(--muted-foreground)] opacity-40" />
+            <path d="${topPath}" fill="var(--primary)" opacity="0.85" />
+            ${hasOuter ? `<path d="M${cx - widths.sh/2 - 3},23 L${cx + widths.sh/2 + 3},23 L${cx + widths.w/2 + 3},62 L${cx - widths.w/2 - 3},62 Z" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-dasharray="3 2" opacity="0.6" />` : ''}
+            <path d="${bottomPath}" fill="var(--secondary)" opacity="0.85" />
+          </svg>
+          <div class="flex flex-col gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+            <div class="font-semibold text-[var(--foreground)]">הדמיה על מבנה הגוף</div>
+            ${topImg ? `<img src="${topImg}" class="w-10 h-10 object-cover rounded border border-[var(--border)]" title="טופ מהארון" />` : ''}
+            ${bottomImg ? `<img src="${bottomImg}" class="w-10 h-10 object-cover rounded border border-[var(--border)]" title="תחתון מהארון" />` : ''}
+          </div>
+        </div>
+      `;
+    }
+
     function generateOutfits() {
       const season = document.getElementById('season').value;
       const topSize = document.getElementById('topSize').value;
@@ -667,7 +697,12 @@
         `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}`;
 
       const byCat = (cat) => state.wardrobe.filter(i => i.cat === cat && (i.season === 'all' || i.season === season || (season !== 'summer' && season !== 'winter' && i.season === 'transition')));
-      const pick = (arr, fallback) => arr.length ? arr[Math.floor(Math.random() * arr.length)].name : fallback;
+      const pickItem = (arr, fallback) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : { name: fallback };
+
+      const topWardrobe = pickItem(byCat('top'), 'חולצת בסיס נקייה');
+      const bottomWardrobe = pickItem(byCat('bottom'), 'מכנסיים מחמיאים');
+      const outerWardrobe = pickItem(byCat('outer'), 'ז׳קט קל');
+      const shoesWardrobe = pickItem(byCat('shoes'), 'נעליים נוחות');
 
       const shopMatches = STORE_CATALOG.filter(p => p.shapes.includes(state.shape) && (p.season.includes('all') || p.season.includes(season)));
       const shopPick = (cat) => {
@@ -684,22 +719,24 @@
         {
           title: 'לוק 1: מהארון הקיים שלך',
           badge: '100% מהארון',
+          preview: renderMannequinPreview(state.shape, season !== 'summer', topWardrobe.imgStructure || topWardrobe.imgWhiteBalance, bottomWardrobe.imgStructure || bottomWardrobe.imgWhiteBalance),
           items: [
-            `חולצה: ${pick(byCat('top'), 'חולצת בסיס נקייה')}`,
-            `חלק תחתון: ${pick(byCat('bottom'), 'מכנסיים מחמיאים')}`,
-            season !== 'summer' ? `עליונית: ${pick(byCat('outer'), 'ז׳קט קל')}` : null,
-            `נעליים: ${pick(byCat('shoes'), 'נעליים נוחות')}`
+            `חולצה: ${topWardrobe.name}`,
+            `חלק תחתון: ${bottomWardrobe.name}`,
+            season !== 'summer' ? `עליונית: ${outerWardrobe.name}` : null,
+            `נעליים: ${shoesWardrobe.name}`
           ].filter(Boolean),
           tip: SHAPE_TIPS[state.shape]
         },
         {
           title: 'לוק 2: שילוב ארון + פריט משלים',
           badge: 'שדרוג חכם',
+          preview: renderMannequinPreview(state.shape, season !== 'summer', null, bottomWardrobe.imgStructure || bottomWardrobe.imgWhiteBalance),
           items: [
-            `מהארון: ${pick(byCat('bottom'), 'ג׳ינס אהוב מהארון')}`,
+            `מהארון: ${bottomWardrobe.name}`,
             `לרכישה (${buyTop.store}): ${buyTop.item} (מידה ${topSize})`,
             season !== 'summer' ? `עליונית (${buyOuter.store}): ${buyOuter.item}` : null,
-            `מהארון: ${pick(byCat('shoes'), 'סניקרס / מגפונים')}`
+            `מהארון: ${shoesWardrobe.name}`
           ].filter(Boolean),
           tip: `השילוב מאזן את מבנה הגוף ומתאים לסגנון שבחרת.`,
           link: buyTop.url,
@@ -708,6 +745,7 @@
         {
           title: 'לוק 3: לוק מלא מומלץ לקנייה',
           badge: 'השראה חדשה',
+          preview: renderMannequinPreview(state.shape, season !== 'summer', null, null),
           items: [
             `${buyTop.store}: ${buyTop.item} (${buyTop.price})`,
             `${buyBottom.store}: ${buyBottom.item} (מידה ${bottomSize}, ${buyBottom.price})`,
@@ -720,18 +758,19 @@
       ];
 
       document.getElementById('outfits-container').innerHTML = outfits.map(o => `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between space-y-3">
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-bold">${o.title}</h3>
               <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${o.badge}</span>
             </div>
+            ${o.preview}
             <ul class="space-y-1.5 text-xs">
               ${o.items.map(it => `<li class="flex items-start gap-1.5"><span class="text-[var(--primary)]">•</span><span>${it}</span></li>`).join('')}
             </ul>
             <p class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]">${o.tip}</p>
           </div>
-          ${o.link ? `<a href="${o.link}" target="_blank" rel="noopener" class="block text-center text-xs font-semibold py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">${o.linkText} ↗</a>` : ''}
+          ${o.link ? `<a href="${o.link}" target="_blank" rel="noopener" class="block text-center text-xs font-semibold py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">${o.linkText} ↗</a>` : ''}
         </div>
       `).join('');
     }
