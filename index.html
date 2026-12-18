@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.4</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.5</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -826,29 +826,105 @@
     async function updateItemPhoto(id, field, inputEl) {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
-      const dataUrl = await compressFile(file);
+      const dataUrl = await compressFile(file, 640, 0.82);
       const item = state.wardrobe.find(i => i.id === id);
-      if (item) {
+      if (item && dataUrl) {
         item[field] = dataUrl;
+        garmentCanvasCache.clear();
         currentOutfitsCache = null;
         saveProfile();
         renderWardrobe();
+        if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
         if (driveToken) syncToGoogleDrive();
       }
+      inputEl.value = '';
     }
 
     async function addExtraItemPhotos(id, inputEl) {
       const files = Array.from(inputEl.files || []);
       if (!files.length) return;
-      const compressed = await Promise.all(files.map(compressFile));
+      const compressed = await Promise.all(files.map(f => compressFile(f, 640, 0.82)));
       const item = state.wardrobe.find(i => i.id === id);
       if (item) {
         item.extraImages = [...(item.extraImages || []), ...compressed.filter(Boolean)];
+        garmentCanvasCache.clear();
         currentOutfitsCache = null;
         saveProfile();
         renderWardrobe();
         if (driveToken) syncToGoogleDrive();
       }
+      inputEl.value = '';
+    }
+
+    function deleteItemPhoto(id, field) {
+      const item = state.wardrobe.find(i => i.id === id);
+      if (!item) return;
+      item[field] = null;
+      garmentCanvasCache.clear();
+      currentOutfitsCache = null;
+      saveProfile();
+      renderWardrobe();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    async function pastePhotoToSlot(id, field) {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        alert('הדבקה מהלוח אינה נתמכת בדפדפן זה. השתמשי בכפתור הבחירה מהגלריה (📷).');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const clipItem of items) {
+          const imgType = clipItem.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await clipItem.getType(imgType);
+            const dataUrl = await compressFile(blob, 640, 0.82);
+            const item = state.wardrobe.find(i => i.id === id);
+            if (item && dataUrl) {
+              item[field] = dataUrl;
+              garmentCanvasCache.clear();
+              currentOutfitsCache = null;
+              saveProfile();
+              renderWardrobe();
+              if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+              if (driveToken) syncToGoogleDrive();
+              return;
+            }
+          }
+        }
+        alert('לא נמצאה תמונה בלוח. העתיקי תמונה (Copy Image) ונסי שוב.');
+      } catch {
+        alert('יש לאשר גישה ללוח (Paste) כדי להדביק תמונה.');
+      }
+    }
+
+    function removeExtraItemPhoto(id, idx) {
+      const item = state.wardrobe.find(i => i.id === id);
+      if (!item) return;
+      item.extraImages = (item.extraImages || []).filter((_, i) => i !== idx);
+      garmentCanvasCache.clear();
+      currentOutfitsCache = null;
+      saveProfile();
+      renderWardrobe();
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function setExtraAsStructure(id, idx) {
+      const item = state.wardrobe.find(i => i.id === id);
+      if (!item) return;
+      const extras = [...(item.extraImages || [])];
+      const picked = extras.splice(idx, 1)[0];
+      if (!picked) return;
+      if (item.imgStructure) extras.push(item.imgStructure);
+      item.imgStructure = picked;
+      item.extraImages = extras;
+      garmentCanvasCache.clear();
+      currentOutfitsCache = null;
+      saveProfile();
+      renderWardrobe();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+      if (driveToken) syncToGoogleDrive();
     }
 
     async function pastePhotoToItem(id) {
@@ -862,11 +938,12 @@
           const imgType = clipItem.types.find(t => t.startsWith('image/'));
           if (imgType) {
             const blob = await clipItem.getType(imgType);
-            const dataUrl = await compressFile(blob);
+            const dataUrl = await compressFile(blob, 640, 0.82);
             const item = state.wardrobe.find(i => i.id === id);
             if (item && dataUrl) {
               if (!item.imgStructure) item.imgStructure = dataUrl;
               else item.extraImages = [...(item.extraImages || []), dataUrl];
+              garmentCanvasCache.clear();
               currentOutfitsCache = null;
               saveProfile();
               renderWardrobe();
@@ -896,6 +973,27 @@
 
       const showDetails = document.getElementById('toggle-extra-details')?.checked ?? true;
 
+      const renderSlot = (item, field, label) => {
+        const src = item[field];
+        return `
+          <div class="p-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between">
+            ${src
+              ? `<img src="${src}" onclick="openLightbox('${src}')" class="w-full h-14 object-cover rounded mb-1 cursor-zoom-in" title="לחצי להגדלה" />`
+              : `<label class="h-14 flex items-center justify-center text-[var(--muted-foreground)] cursor-pointer hover:text-[var(--primary)] mb-1">+ הוסף<input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, '${field}', this)" class="hidden" /></label>`
+            }
+            <div class="text-[var(--muted-foreground)] font-medium">${label}</div>
+            <div class="flex items-center justify-center gap-1 mt-1">
+              <label title="בחר/החלף תמונה" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-[11px]">
+                📷
+                <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, '${field}', this)" class="hidden" />
+              </label>
+              <button type="button" onclick="pastePhotoToSlot(${item.id}, '${field}')" title="הדבק תמונה מהלוח" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-[11px]">📋</button>
+              ${src ? `<button type="button" onclick="deleteItemPhoto(${item.id}, '${field}')" title="מחק תמונה" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--error)] text-[var(--error)] cursor-pointer text-[11px]">🗑️</button>` : ''}
+            </div>
+          </div>
+        `;
+      };
+
       const renderCard = (item) => {
         const missingPhotos = !item.imgWhiteBalance || !item.imgTexture || !item.imgStructure;
         const extras = item.extraImages || [];
@@ -918,24 +1016,18 @@
             <button onclick="removeWardrobeItem(${item.id})" title="מחק מהארון" class="text-[11px] px-2 py-1 rounded-full border border-[var(--border)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition cursor-pointer shrink-0">🗑️ מחק</button>
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border)] text-center text-[11px]">
-            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgWhiteBalance ? `<img src="${item.imgWhiteBalance}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgWhiteBalance}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
-              <span class="text-[var(--muted-foreground)]">דף לבן</span>
-              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgWhiteBalance', this)" class="hidden" />
-            </label>
-            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgTexture ? `<img src="${item.imgTexture}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgTexture}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
-              <span class="text-[var(--muted-foreground)]">טקסטורה</span>
-              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgTexture', this)" class="hidden" />
-            </label>
-            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgStructure ? `<img src="${item.imgStructure}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgStructure}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
-              <span class="text-[var(--muted-foreground)]">מבנה כללי</span>
-              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgStructure', this)" class="hidden" />
-            </label>
+            ${renderSlot(item, 'imgWhiteBalance', 'דף לבן')}
+            ${renderSlot(item, 'imgTexture', 'טקסטורה')}
+            ${renderSlot(item, 'imgStructure', 'מבנה כללי')}
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            ${extras.map(src => `<img src="${src}" onclick="openLightbox('${src}')" class="w-9 h-9 object-cover rounded border border-[var(--border)] cursor-zoom-in" />`).join('')}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            ${extras.map((src, idx) => `
+              <div class="relative">
+                <img src="${src}" onclick="openLightbox('${src}')" class="w-11 h-11 object-cover rounded-lg border border-[var(--border)] cursor-zoom-in" title="לחצי להגדלה" />
+                <button type="button" onclick="setExtraAsStructure(${item.id}, ${idx})" title="הגדר כמבנה כללי" class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-[var(--card)] border border-[var(--border)] text-[9px] flex items-center justify-center shadow cursor-pointer">⭐</button>
+                <button type="button" onclick="removeExtraItemPhoto(${item.id}, ${idx})" title="מחק תמונה" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--error)] text-white text-[9px] flex items-center justify-center shadow cursor-pointer">✕</button>
+              </div>
+            `).join('')}
             <label class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">
               + תמונות נוספות
               <input type="file" accept="image/*" multiple onchange="addExtraItemPhotos(${item.id}, this)" class="hidden" />
