@@ -65,7 +65,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.8</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.9</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -244,10 +244,11 @@
     <!-- TAB 2: WARDROBE -->
     <section id="tab-wardrobe" class="tab-panel hidden space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-        <h2 class="text-sm font-bold">הוספת פריט מהארון שלי</h2>
+        <h2 class="text-sm font-bold">הוספת פריט מהארון או מרכישה אחרונה</h2>
         <form id="wardrobe-form" onsubmit="addWardrobeItem(event)" class="space-y-3 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-            <input id="item-name" type="text" required placeholder="שם הפריט (למשל: ג'ינס כחול גזרה גבוהה)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+            <input id="item-name" type="text" placeholder="שם הפריט (אופציונלי אם הדבקת לינק)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <input id="item-url" type="url" placeholder="לינק מרכישה אחרונה (SHEIN, קסטרו...)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
             <select id="item-cat" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
               <option value="top">חולצה / טופ</option>
               <option value="bottom">מכנסיים / חצאית</option>
@@ -261,23 +262,29 @@
               <option value="summer">קיץ</option>
               <option value="transition">מעבר (אביב/סתיו)</option>
             </select>
-            <button type="submit" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
-              + הוסף לארון
-            </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
             <label class="flex flex-col gap-1 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
-              <span class="font-semibold">📄 תמונה עם דף לבן (White Balance)</span>
+              <span class="font-semibold">📄 דף לבן (White Balance)</span>
               <input id="img-wb" type="file" accept="image/*" class="text-xs text-[var(--muted-foreground)]" />
             </label>
             <label class="flex flex-col gap-1 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
-              <span class="font-semibold">🔍 תקריב טקסטורת בד</span>
+              <span class="font-semibold">🔍 תקריב טקסטורה</span>
               <input id="img-texture" type="file" accept="image/*" class="text-xs text-[var(--muted-foreground)]" />
             </label>
             <label class="flex flex-col gap-1 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
-              <span class="font-semibold">👕 תמונה כללית (מבנה הפריט)</span>
+              <span class="font-semibold">👕 מבנה כללי / תמונת אתר</span>
               <input id="img-structure" type="file" accept="image/*" class="text-xs text-[var(--muted-foreground)]" />
             </label>
+            <label class="flex flex-col gap-1 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <span class="font-semibold">📸 תמונות נוספות (מרובה)</span>
+              <input id="img-extra" type="file" accept="image/*" multiple class="text-xs text-[var(--muted-foreground)]" />
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              + הוסף לארון (ניתן להשלים תמונות בהמשך)
+            </button>
           </div>
         </form>
       </div>
@@ -592,9 +599,8 @@
       });
     }
 
-    function readCompressedImage(inputEl) {
+    function compressFile(file) {
       return new Promise((resolve) => {
-        const file = inputEl && inputEl.files && inputEl.files[0];
         if (!file) return resolve(null);
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -614,6 +620,37 @@
       });
     }
 
+    function readCompressedImage(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      return compressFile(file);
+    }
+
+    async function updateItemPhoto(id, field, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const dataUrl = await compressFile(file);
+      const item = state.wardrobe.find(i => i.id === id);
+      if (item) {
+        item[field] = dataUrl;
+        saveProfile();
+        renderWardrobe();
+        if (driveToken) syncToGoogleDrive();
+      }
+    }
+
+    async function addExtraItemPhotos(id, inputEl) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length) return;
+      const compressed = await Promise.all(files.map(compressFile));
+      const item = state.wardrobe.find(i => i.id === id);
+      if (item) {
+        item.extraImages = [...(item.extraImages || []), ...compressed.filter(Boolean)];
+        saveProfile();
+        renderWardrobe();
+        if (driveToken) syncToGoogleDrive();
+      }
+    }
+
     function renderWardrobe() {
       const filter = document.getElementById('wardrobe-filter').value;
       const list = document.getElementById('wardrobe-list');
@@ -625,55 +662,91 @@
         return;
       }
 
-      list.innerHTML = items.map(item => `
-        <div class="flex flex-col justify-between gap-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+      list.innerHTML = items.map(item => {
+        const missingPhotos = !item.imgWhiteBalance || !item.imgTexture || !item.imgStructure;
+        const extras = item.extraImages || [];
+        return `
+        <div class="flex flex-col justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="font-semibold">${item.name}</div>
+              <div class="font-semibold flex flex-wrap items-center gap-1.5">
+                <span>${item.name}</span>
+                ${missingPhotos ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">להשלמה בהמשך</span>' : ''}
+              </div>
               <div class="text-[var(--muted-foreground)] mt-0.5">${CAT_LABELS[item.cat]} · ${SEASON_LABELS[item.season]}</div>
+              ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener" class="text-[11px] text-[var(--primary)] underline">קישור למוצר ↗</a>` : ''}
             </div>
             <button onclick="removeWardrobeItem(${item.id})" title="הסר" class="text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 py-1 cursor-pointer">✕</button>
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border)] text-center text-[11px]">
-            <div class="p-1 rounded bg-[var(--card)] border border-[var(--border)]">
-              ${item.imgWhiteBalance ? `<img src="${item.imgWhiteBalance}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">—</div>'}
+            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
+              ${item.imgWhiteBalance ? `<img src="${item.imgWhiteBalance}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">דף לבן</span>
-            </div>
-            <div class="p-1 rounded bg-[var(--card)] border border-[var(--border)]">
-              ${item.imgTexture ? `<img src="${item.imgTexture}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">—</div>'}
+              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgWhiteBalance', this)" class="hidden" />
+            </label>
+            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
+              ${item.imgTexture ? `<img src="${item.imgTexture}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">טקסטורה</span>
-            </div>
-            <div class="p-1 rounded bg-[var(--card)] border border-[var(--border)]">
-              ${item.imgStructure ? `<img src="${item.imgStructure}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">—</div>'}
+              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgTexture', this)" class="hidden" />
+            </label>
+            <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
+              ${item.imgStructure ? `<img src="${item.imgStructure}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">מבנה כללי</span>
-            </div>
+              <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgStructure', this)" class="hidden" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            ${extras.map(src => `<img src="${src}" class="w-9 h-9 object-cover rounded border border-[var(--border)]" />`).join('')}
+            <label class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">
+              + תמונות נוספות
+              <input type="file" accept="image/*" multiple onchange="addExtraItemPhotos(${item.id}, this)" class="hidden" />
+            </label>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     async function addWardrobeItem(e) {
       e.preventDefault();
-      const name = document.getElementById('item-name').value.trim();
-      if (!name) return;
-      const [imgWhiteBalance, imgTexture, imgStructure] = await Promise.all([
+      let name = document.getElementById('item-name').value.trim();
+      const url = document.getElementById('item-url').value.trim();
+      if (!name && url) {
+        try {
+          const host = new URL(url).hostname.replace('www.', '').replace('il.', '');
+          name = `פריט מ-${host}`;
+        } catch {
+          name = 'פריט מרכישה אחרונה';
+        }
+      }
+      if (!name) {
+        alert('יש להזין שם פריט או להדביק לינק מרכישה אחרונה.');
+        return;
+      }
+      const extraFiles = Array.from(document.getElementById('img-extra').files || []);
+      const [imgWhiteBalance, imgTexture, imgStructure, ...extraImages] = await Promise.all([
         readCompressedImage(document.getElementById('img-wb')),
         readCompressedImage(document.getElementById('img-texture')),
-        readCompressedImage(document.getElementById('img-structure'))
+        readCompressedImage(document.getElementById('img-structure')),
+        ...extraFiles.map(compressFile)
       ]);
       state.wardrobe.unshift({
         id: Date.now(),
         name,
+        url: url || null,
         cat: document.getElementById('item-cat').value,
         season: document.getElementById('item-season').value,
         imgWhiteBalance,
         imgTexture,
-        imgStructure
+        imgStructure,
+        extraImages: extraImages.filter(Boolean)
       });
       document.getElementById('item-name').value = '';
+      document.getElementById('item-url').value = '';
       document.getElementById('img-wb').value = '';
       document.getElementById('img-texture').value = '';
       document.getElementById('img-structure').value = '';
+      document.getElementById('img-extra').value = '';
       saveProfile();
       renderWardrobe();
       if (driveToken) syncToGoogleDrive();
