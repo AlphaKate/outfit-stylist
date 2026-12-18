@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.3</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.4</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -446,10 +446,9 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
             <div id="cal-stage" class="w-full max-w-[260px] mx-auto relative rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] touch-none-el">
-              <img id="cal-photo" src="" alt="תמונת גוף לכיול" class="w-full block pointer-events-none select-none" />
-              <div id="cal-box" class="absolute border-2 border-dashed border-[var(--primary)] bg-[var(--primary)]/20 rounded-lg cursor-move touch-none-el flex items-center justify-center overflow-hidden shadow">
-                <img id="cal-preview-garment" src="" alt="" class="hidden w-full h-full object-contain opacity-65 pointer-events-none" />
-                <span id="cal-box-label" class="relative z-10 px-1.5 py-0.5 rounded bg-black/65 text-white text-xs font-bold pointer-events-none">חולצה</span>
+              <canvas id="cal-canvas" class="w-full block pointer-events-none select-none"></canvas>
+              <div id="cal-box" class="absolute border-2 border-dashed border-[var(--primary)] bg-[var(--primary)]/10 rounded-lg cursor-move touch-none-el flex items-end justify-center pb-1">
+                <span id="cal-box-label" class="px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold pointer-events-none">חולצה</span>
               </div>
             </div>
 
@@ -457,7 +456,7 @@
               <div class="grid grid-cols-2 gap-3">
                 <label class="space-y-1 block">
                   <span class="text-[var(--muted-foreground)]">↔️ ימינה / שמאלה (<span id="cal-x-val">50</span>%)</span>
-                  <input id="cal-x" type="range" min="5" max="95" value="50" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                  <input id="cal-x" type="range" dir="ltr" min="5" max="95" value="50" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
                 </label>
                 <label class="space-y-1 block">
                   <span class="text-[var(--muted-foreground)]">↕️ למעלה / למטה (<span id="cal-y-val">38</span>%)</span>
@@ -465,15 +464,15 @@
                 </label>
                 <label class="space-y-1 block">
                   <span class="text-[var(--muted-foreground)]">📏 רוחב (<span id="cal-w-val">42</span>%)</span>
-                  <input id="cal-w" type="range" min="12" max="90" value="42" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                  <input id="cal-w" type="range" min="10" max="85" value="42" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
                 </label>
                 <label class="space-y-1 block">
                   <span class="text-[var(--muted-foreground)]">📐 גובה (<span id="cal-h-val">28</span>%)</span>
-                  <input id="cal-h" type="range" min="12" max="90" value="28" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                  <input id="cal-h" type="range" min="10" max="85" value="28" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
                 </label>
                 <label class="col-span-2 space-y-1 block">
                   <span class="text-[var(--muted-foreground)]">🔄 הטיה (<span id="cal-rot-val">0</span>°)</span>
-                  <input id="cal-rot" type="range" min="-25" max="25" value="0" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                  <input id="cal-rot" type="range" dir="ltr" min="-25" max="25" value="0" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
                 </label>
               </div>
               <div class="flex flex-wrap gap-2 pt-1">
@@ -1467,6 +1466,20 @@
       syncCalibratorUI();
     }
 
+    function getCalibratorGarmentSrc(zoneKey) {
+      const seasonEl = document.getElementById('season');
+      const season = seasonEl ? seasonEl.value : 'winter';
+      if (typeof getSeasonCandidates === 'function' && typeof currentLook1 === 'object') {
+        const list = getSeasonCandidates(zoneKey, season);
+        const idx = (currentLook1[zoneKey + 'Idx'] || 0) % Math.max(1, list.length);
+        const activeItem = list[idx];
+        const activeSrc = typeof getItemPhoto === 'function' ? getItemPhoto(activeItem) : null;
+        if (activeSrc) return activeSrc;
+      }
+      const fallback = state.wardrobe.find(i => i.cat === zoneKey && (i.imgStructure || i.imgWhiteBalance || i.imgTexture || (i.extraImages && i.extraImages[0])));
+      return fallback ? (fallback.imgStructure || fallback.imgWhiteBalance || fallback.imgTexture || fallback.extraImages[0]) : null;
+    }
+
     function syncCalibratorUI() {
       const panel = document.getElementById('body-calibrator');
       const photo = getActiveUserPhoto();
@@ -1476,8 +1489,6 @@
         return;
       }
       const z = photo.zones[activeCalZone] || DEFAULT_BODY_ZONES[activeCalZone];
-      const calPhotoEl = document.getElementById('cal-photo');
-      if (calPhotoEl && calPhotoEl.src !== photo.src) calPhotoEl.src = photo.src;
 
       const boxEl = document.getElementById('cal-box');
       if (boxEl) {
@@ -1489,18 +1500,6 @@
       }
       const labelEl = document.getElementById('cal-box-label');
       if (labelEl) labelEl.textContent = CAL_ZONE_LABELS[activeCalZone] || activeCalZone;
-
-      const previewImg = document.getElementById('cal-preview-garment');
-      if (previewImg) {
-        const sampleItem = state.wardrobe.find(i => i.cat === activeCalZone && (i.imgStructure || i.imgWhiteBalance || i.imgTexture));
-        const sampleSrc = sampleItem ? (sampleItem.imgStructure || sampleItem.imgWhiteBalance || sampleItem.imgTexture) : null;
-        if (sampleSrc) {
-          previewImg.src = sampleSrc;
-          previewImg.classList.remove('hidden');
-        } else {
-          previewImg.classList.add('hidden');
-        }
-      }
 
       const xPct = Math.round(z.x * 100);
       const yPct = Math.round(z.y * 100);
@@ -1519,6 +1518,17 @@
       document.getElementById('cal-w-val').textContent = wPct;
       document.getElementById('cal-h-val').textContent = hPct;
       document.getElementById('cal-rot-val').textContent = rotDeg;
+
+      if (!panel.classList.contains('hidden') && typeof renderTryOnCanvas === 'function') {
+        const sampleSrc = getCalibratorGarmentSrc(activeCalZone);
+        const rmBg = typeof currentLook1 === 'object' ? currentLook1.removeBg : true;
+        const op = typeof currentLook1 === 'object' ? currentLook1.opacity / 100 : 0.94;
+        renderTryOnCanvas('cal-canvas', photo, sampleSrc ? [{ cat: activeCalZone, src: sampleSrc }] : [], {
+          removeBg: rmBg,
+          opacity: op,
+          autoFocus: false
+        });
+      }
     }
 
     function scheduleCalRender() {
@@ -1538,8 +1548,8 @@
       photo.zones[activeCalZone] = {
         x: clampVal(Number(document.getElementById('cal-x').value) / 100, 0.05, 0.95),
         y: clampVal(Number(document.getElementById('cal-y').value) / 100, 0.05, 0.95),
-        w: clampVal(Number(document.getElementById('cal-w').value) / 100, 0.12, 0.95),
-        h: clampVal(Number(document.getElementById('cal-h').value) / 100, 0.12, 0.95),
+        w: clampVal(Number(document.getElementById('cal-w').value) / 100, 0.10, 0.85),
+        h: clampVal(Number(document.getElementById('cal-h').value) / 100, 0.10, 0.85),
         rot: clampVal(Number(document.getElementById('cal-rot').value), -25, 25)
       };
       photo.detected = true;
@@ -1640,6 +1650,7 @@
       const img = await loadImgEl(src);
       let w = Math.max(1, img.naturalWidth || img.width);
       let h = Math.max(1, img.naturalHeight || img.height);
+      const origMinDim = Math.min(w, h);
 
       let c = document.createElement('canvas');
       c.width = w;
@@ -1666,10 +1677,14 @@
         ];
 
         const seeds = [];
+        const lightSeeds = [];
         for (const p of [...corners, ...midEdges]) {
           const bright = (p[0] + p[1] + p[2]) / 3;
           const sat = Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]);
-          if (bright > 175 && sat < 42) seeds.push(p);
+          if (bright > 175 && sat < 42) {
+            seeds.push(p);
+            lightSeeds.push(p);
+          }
         }
 
         // Check if at least 3 of 4 corners agree on a uniform studio backdrop
@@ -1682,19 +1697,22 @@
               Math.round(matches.reduce((s, m) => s + m[2], 0) / matches.length)
             ];
             seeds.push(avg);
+            const avgBright = (avg[0] + avg[1] + avg[2]) / 3;
+            const avgSat = Math.max(avg[0], avg[1], avg[2]) - Math.min(avg[0], avg[1], avg[2]);
+            if (avgBright > 175 && avgSat < 42) lightSeeds.push(avg);
             break;
           }
         }
 
         if (seeds.length > 0) {
-          const minSeedDist = (pixelIdx) => {
+          const minDistTo = (pixelIdx, seedArr) => {
             const off = pixelIdx * 4;
             const r = data[off], g = data[off + 1], b = data[off + 2];
             let best = 999;
-            for (let s = 0; s < seeds.length; s++) {
-              const dr = r - seeds[s][0];
-              const dg = g - seeds[s][1];
-              const db = b - seeds[s][2];
+            for (let s = 0; s < seedArr.length; s++) {
+              const dr = r - seedArr[s][0];
+              const dg = g - seedArr[s][1];
+              const db = b - seedArr[s][2];
               const d = Math.sqrt(dr * dr + dg * dg + db * db);
               if (d < best) best = d;
             }
@@ -1710,7 +1728,7 @@
           const trySeedBorder = (bx, by) => {
             const pIdx = by * w + bx;
             if (visited[pIdx]) return;
-            if (minSeedDist(pIdx) < tol) {
+            if (minDistTo(pIdx, seeds) < tol) {
               visited[pIdx] = 1;
               queue[tail++] = pIdx;
             }
@@ -1741,7 +1759,7 @@
             for (let n = 0; n < neighbors.length; n++) {
               const nb = neighbors[n];
               if (visited[nb]) continue;
-              const d = minSeedDist(nb);
+              const d = minDistTo(nb, seeds);
               if (d < tol) {
                 visited[nb] = 1;
                 queue[tail++] = nb;
@@ -1749,6 +1767,55 @@
                 visited[nb] = 2;
                 const factor = (d - tol) / featherBand;
                 data[nb * 4 + 3] = Math.round(data[nb * 4 + 3] * factor);
+              }
+            }
+          }
+
+          // Enclosed bright-white studio gaps inside darker garments (e.g. armpit gaps)
+          if (lightSeeds.length > 0 && clearedCount <= w * h * 0.68) {
+            let opaqueSum = 0, opaqueCount = 0;
+            for (let i = 0; i < w * h; i++) {
+              const off = i * 4;
+              if (data[off + 3] > 20) {
+                opaqueSum += (data[off] + data[off + 1] + data[off + 2]) / 3;
+                opaqueCount++;
+              }
+            }
+            const avgOpaqueBright = opaqueCount ? opaqueSum / opaqueCount : 255;
+            if (avgOpaqueBright < 165) {
+              const interiorCleared = new Uint8Array(w * h);
+              for (let i = 0; i < w * h; i++) {
+                const off = i * 4;
+                if (data[off + 3] <= 20) continue;
+                const r = data[off], g = data[off + 1], b = data[off + 2];
+                const bright = (r + g + b) / 3;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                if (bright > 208 && sat < 26 && minDistTo(i, lightSeeds) < 32) {
+                  data[off + 3] = 0;
+                  interiorCleared[i] = 1;
+                  clearedCount++;
+                }
+              }
+              for (let i = 0; i < w * h; i++) {
+                if (!interiorCleared[i]) continue;
+                const cx = i % w;
+                const cy = (i - cx) / w;
+                const nbs = [];
+                if (cx > 0) nbs.push(i - 1);
+                if (cx < w - 1) nbs.push(i + 1);
+                if (cy > 0) nbs.push(i - w);
+                if (cy < h - 1) nbs.push(i + w);
+                for (let n = 0; n < nbs.length; n++) {
+                  const nb = nbs[n];
+                  const noff = nb * 4;
+                  if (interiorCleared[nb] || data[noff + 3] <= 20) continue;
+                  const nr = data[noff], ng = data[noff + 1], nbv = data[noff + 2];
+                  const nBright = (nr + ng + nbv) / 3;
+                  const nSat = Math.max(nr, ng, nbv) - Math.min(nr, ng, nbv);
+                  if (nBright > 188 && nSat < 32) {
+                    data[noff + 3] = Math.round(data[noff + 3] * 0.45);
+                  }
+                }
               }
             }
           }
@@ -1817,11 +1884,11 @@
 
       if (cat === 'top' || cat === 'outer' || cat === 'dress') {
         mctx.globalCompositeOperation = 'destination-out';
-        // Center-top neckline dip (~9% height) so cropped necklines don't cover user's chin
+        // Center-top neckline dip so cropped collars/necks don't cover user's chin
         mctx.save();
         mctx.translate(w * 0.5, 0);
-        mctx.scale(1, 0.52);
-        const nr = Math.max(10, w * 0.22);
+        mctx.scale(1, 0.58);
+        const nr = Math.max(10, w * 0.24);
         const nGrad = mctx.createRadialGradient(0, 0, 0, 0, 0, nr);
         nGrad.addColorStop(0, 'rgba(0,0,0,0.95)');
         nGrad.addColorStop(0.6, 'rgba(0,0,0,0.45)');
@@ -1850,6 +1917,7 @@
       ctx.drawImage(maskCanvas, 0, 0);
       ctx.restore();
 
+      c._origMinDim = origMinDim;
       garmentCanvasCache.set(cacheKey, c);
       return c;
     }
@@ -1892,16 +1960,17 @@
       const cw = 480;
       const ratio = (userImg.naturalHeight || userImg.height) / Math.max(1, userImg.naturalWidth || userImg.width);
       const ch = clampVal(Math.round(cw * ratio), 300, 840);
-      canvas.width = cw;
-      canvas.height = ch;
 
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, cw, ch);
-      ctx.drawImage(userImg, 0, 0, cw, ch);
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = cw;
+      fullCanvas.height = ch;
+      const fctx = fullCanvas.getContext('2d');
+      fctx.clearRect(0, 0, cw, ch);
+      fctx.drawImage(userImg, 0, 0, cw, ch);
 
       const topZone = userPhotoObj.zones?.top || DEFAULT_BODY_ZONES.top;
       const lum = sampleRegionBrightness(
-        ctx,
+        fctx,
         (topZone.x - topZone.w / 2) * cw,
         (topZone.y - topZone.h / 2) * ch,
         topZone.w * cw,
@@ -1926,29 +1995,54 @@
       );
       if (tryOnRenderSeqMap.get(canvasId) !== seq) return;
 
+      let hasLowRes = false;
       for (const item of prepared) {
         if (!item.gCanvas) continue;
-        const zone = userPhotoObj.zones?.[item.cat] || DEFAULT_BODY_ZONES[item.cat] || DEFAULT_BODY_ZONES.top;
-        const zw = zone.w * cw;
-        const zh = zone.h * ch;
-        const fitScale = Math.min(zw / Math.max(1, item.gCanvas.width), zh / Math.max(1, item.gCanvas.height));
-        const fitW = item.gCanvas.width * fitScale;
-        const fitH = item.gCanvas.height * fitScale;
-        const drawW = clampVal(fitW * 0.35 + zw * 0.65, fitW * 0.85, zw * 1.05);
-        const drawH = clampVal(fitH * 0.35 + zh * 0.65, fitH * 0.85, zh * 1.05);
+        if ((item.gCanvas._origMinDim || 999) < 130) hasLowRes = true;
 
-        ctx.save();
-        ctx.translate(zone.x * cw, zone.y * ch);
-        ctx.rotate(((zone.rot || 0) * Math.PI) / 180);
-        ctx.globalAlpha = opacity;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 3;
+        const zone = userPhotoObj.zones?.[item.cat] || DEFAULT_BODY_ZONES[item.cat] || DEFAULT_BODY_ZONES.top;
+        const drawW = zone.w * cw;
+        const drawH = zone.h * ch;
+
+        fctx.save();
+        fctx.translate(zone.x * cw, zone.y * ch);
+        fctx.rotate(((zone.rot || 0) * Math.PI) / 180);
+        fctx.globalAlpha = opacity;
+        fctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        fctx.shadowBlur = 8;
+        fctx.shadowOffsetY = 3;
         try {
-          ctx.filter = `brightness(${lightFactor.toFixed(2)})`;
+          fctx.filter = `brightness(${lightFactor.toFixed(2)})`;
         } catch {}
-        ctx.drawImage(item.gCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
-        ctx.restore();
+        fctx.drawImage(item.gCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+        fctx.restore();
+      }
+
+      let cropped = false;
+      if (options.autoFocus === true) {
+        const headTop = Math.max(0, topZone.y - topZone.h * 1.15);
+        const bodyBottom = Math.min(1, topZone.y + topZone.h * 1.85);
+        const vh = clampVal(bodyBottom - headTop, 0.55, 1);
+        const vw = clampVal(Math.max(topZone.w * 2.0, vh * 0.72 * (ch / cw)), 0.48, 1);
+        const vx = clampVal(topZone.x - vw / 2, 0, 1 - vw);
+        const vy = clampVal(headTop, 0, 1 - vh);
+
+        if (vw < 0.88 || vh < 0.88) {
+          canvas.width = 480;
+          canvas.height = clampVal(Math.round(480 * (vh * ch) / Math.max(1, vw * cw)), 320, 760);
+          canvas.getContext('2d').drawImage(fullCanvas, vx * cw, vy * ch, vw * cw, vh * ch, 0, 0, canvas.width, canvas.height);
+          cropped = true;
+        }
+      }
+
+      if (!cropped) {
+        canvas.width = cw;
+        canvas.height = ch;
+        canvas.getContext('2d').drawImage(fullCanvas, 0, 0);
+      }
+
+      if (typeof options.onDone === 'function') {
+        options.onDone({ hasLowRes });
       }
     }
 
@@ -1974,6 +2068,8 @@
 
     let currentLook1 = {
       mode: 'separates',
+      viewMode: 'tryon',
+      autoFocus: true,
       topIdx: 0,
       bottomIdx: 0,
       outerIdx: 0,
@@ -1988,6 +2084,10 @@
     };
     let currentOutfitsCache = null;
     let lastTryOnLayers = { look1: [], look2: [] };
+    const aiTryOnCache = new Map();
+    let aiTryOnStatus = '';
+    let aiTryOnStatusIsError = false;
+    let aiTryOnBusy = false;
 
     function renderSimpleMannequinBox(shape, hasOuter, topImg, bottomImg, dressImg) {
       const widths = {
@@ -2032,45 +2132,255 @@
       const key = cat + 'Idx';
       currentLook1[key] = ((currentLook1[key] || 0) + delta + list.length) % list.length;
       if (cat === 'outer') currentLook1.showOuter = true;
+      aiTryOnStatus = '';
       renderOutfits(false);
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
     }
 
     function toggleLook1Mode() {
       currentLook1.mode = currentLook1.mode === 'dress' ? 'separates' : 'dress';
+      aiTryOnStatus = '';
+      renderOutfits(false);
+    }
+
+    function setLook1ViewMode(mode) {
+      currentLook1.viewMode = mode === 'board' ? 'board' : 'tryon';
       renderOutfits(false);
     }
 
     function toggleLook1Layer(layerKey) {
       currentLook1[layerKey] = !currentLook1[layerKey];
+      aiTryOnStatus = '';
       renderOutfits(false);
     }
 
     function setLook1BgRemoval(checked) {
       currentLook1.removeBg = Boolean(checked);
       renderOutfits(false);
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+    }
+
+    function setLook1AutoFocus(checked) {
+      currentLook1.autoFocus = Boolean(checked);
+      redrawTryOnCanvases();
+    }
+
+    function getActiveLook1TargetItem() {
+      const season = document.getElementById('season').value;
+      if (currentLook1.mode === 'dress') {
+        const dresses = getSeasonCandidates('dress', season);
+        if (dresses.length) return dresses[currentLook1.dressIdx % dresses.length];
+      }
+      const tops = getSeasonCandidates('top', season);
+      if (tops.length) return tops[currentLook1.topIdx % tops.length];
+      return null;
+    }
+
+    async function replaceLook1ActivePhoto(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const target = getActiveLook1TargetItem();
+      if (!target) {
+        alert('לא נמצא פריט פעיל בארון לעדכון.');
+        return;
+      }
+      const dataUrl = await compressFile(file, 640, 0.82);
+      if (dataUrl) {
+        target.imgStructure = dataUrl;
+        garmentCanvasCache.clear();
+        currentOutfitsCache = null;
+        saveProfile();
+        renderWardrobe();
+        renderOutfits(false);
+        if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+        if (driveToken) syncToGoogleDrive();
+      }
+      inputEl.value = '';
+    }
+
+    async function pasteLook1ActivePhoto() {
+      const target = getActiveLook1TargetItem();
+      if (!target) {
+        alert('לא נמצא פריט פעיל בארון לעדכון.');
+        return;
+      }
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        alert('הדבקה מהלוח אינה נתמכת בדפדפן זה. השתמשי בהעלאה מהגלריה.');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const clipItem of items) {
+          const imgType = clipItem.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await clipItem.getType(imgType);
+            const dataUrl = await compressFile(blob, 640, 0.82);
+            if (dataUrl) {
+              target.imgStructure = dataUrl;
+              garmentCanvasCache.clear();
+              currentOutfitsCache = null;
+              saveProfile();
+              renderWardrobe();
+              renderOutfits(false);
+              if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+              if (driveToken) syncToGoogleDrive();
+              return;
+            }
+          }
+        }
+        alert('לא נמצאה תמונה בלוח. העתיקי תמונה (Copy Image) ונסי שוב.');
+      } catch {
+        alert('יש לאשר גישה ללוח (Paste) כדי להדביק תמונה.');
+      }
+    }
+
+    function getEnabledLook1Layers() {
+      const showMap = {
+        top: currentLook1.showTop,
+        bottom: currentLook1.showBottom,
+        outer: currentLook1.showOuter,
+        dress: currentLook1.showDress
+      };
+      return (lastTryOnLayers.look1 || []).filter(l => l && l.src && showMap[l.cat] !== false);
+    }
+
+    function getAiTryOnCacheKey(userPhoto, enabledLayers) {
+      if (!userPhoto || !enabledLayers.length) return '';
+      const uKey = `${userPhoto.src.slice(0, 40)}_${userPhoto.src.length}`;
+      const gKey = enabledLayers.map(l => `${l.cat}_${l.src.slice(0, 40)}_${l.src.length}`).join('|');
+      return `${uKey}__${gKey}`;
+    }
+
+    async function generateAiTryOn() {
+      const statusEl = document.getElementById('ai-tryon-status');
+      const resultEl = document.getElementById('ai-tryon-result');
+      const setAiStatus = (msg, isErr = false) => {
+        aiTryOnStatus = msg;
+        aiTryOnStatusIsError = isErr;
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.classList.toggle('hidden', !msg);
+          statusEl.classList.toggle('text-[var(--error)]', isErr);
+          statusEl.classList.toggle('text-[var(--muted-foreground)]', !isErr);
+        }
+      };
+
+      const userPhoto = getActiveUserPhoto();
+      const enabledLayers = getEnabledLook1Layers();
+      if (!userPhoto || !enabledLayers.length) {
+        setAiStatus('יש לוודא שקיימת תמונת גוף ושלפחות בגד אחד פעיל עם תמונה.', true);
+        return;
+      }
+
+      const key = getAiTryOnCacheKey(userPhoto, enabledLayers);
+      if (aiTryOnCache.has(key)) {
+        const cachedSrc = aiTryOnCache.get(key);
+        if (resultEl) {
+          resultEl.innerHTML = `<img src="${cachedSrc}" onclick="openLightbox('${cachedSrc}')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--primary)] shadow cursor-zoom-in" title="לחצי להגדלה" />`;
+          resultEl.classList.remove('hidden');
+        }
+        setAiStatus('✓ הדמיה ריאליסטית מוכנה (לחצי להגדלה).');
+        return;
+      }
+
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) {
+        setAiStatus('כדי ליצור הדמיית AI ריאליסטית, הזיני Gemini API Key בלשונית הארון (ההדמיה המיידית ולוח הלוק עובדים בחינם ללא מפתח).', true);
+        return;
+      }
+
+      if (aiTryOnBusy) return;
+      aiTryOnBusy = true;
+      setAiStatus('מייצר הדמיה ריאליסטית ב-AI (כ־10 שניות)...');
+
+      try {
+        const userBase64 = userPhoto.src.includes(',') ? userPhoto.src.split(',')[1] : userPhoto.src;
+        const layerParts = enabledLayers.map(l => ({
+          inline_data: {
+            mime_type: 'image/jpeg',
+            data: l.src.includes(',') ? l.src.split(',')[1] : l.src
+          }
+        }));
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: 'Virtual try-on: Dress the person in the first photo in the clothing item(s) shown in the following reference photo(s). Keep the person\'s exact face, hair, body shape, pose, background, and any unchanged clothing items identical. Fit and drape the garment naturally with realistic fabric folds, shadows, and lighting.' },
+                { inline_data: { mime_type: 'image/jpeg', data: userBase64 } },
+                ...layerParts
+              ]
+            }],
+            generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+          })
+        });
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = json.error?.message || String(res.status);
+          if (res.status === 403 || res.status === 429 || /billing|quota|free tier|not available/i.test(msg)) {
+            setAiStatus('יצירת תמונה ריאליסטית (gemini-3.1-flash-image) דורשת חשבון חיוב פעיל ב-Google AI Studio (~₪0.18 לתמונה). ההדמיה המיידית ולוח הלוק עובדים בחינם!', true);
+          } else {
+            setAiStatus('שגיאת AI: ' + msg, true);
+          }
+          return;
+        }
+
+        const parts = json.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find(p => p.inlineData || p.inline_data);
+        const inlineObj = imgPart ? (imgPart.inlineData || imgPart.inline_data) : null;
+        if (!inlineObj || !inlineObj.data) {
+          setAiStatus('המודל לא החזיר תמונה הפעם — ניתן להשתמש בהדמיה המיידית או בלוח הלוק.', true);
+          return;
+        }
+        const mime = inlineObj.mimeType || inlineObj.mime_type || 'image/png';
+        const outSrc = `data:${mime};base64,${inlineObj.data}`;
+        aiTryOnCache.set(key, outSrc);
+        if (resultEl) {
+          resultEl.innerHTML = `<img src="${outSrc}" onclick="openLightbox('${outSrc}')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--primary)] shadow cursor-zoom-in" title="לחצי להגדלה" />`;
+          resultEl.classList.remove('hidden');
+        }
+        setAiStatus('✓ הדמיה ריאליסטית מוכנה (לחצי להגדלה).');
+      } catch (e) {
+        setAiStatus('שגיאת תקשורת ביצירת הדמיית AI: ' + e.message, true);
+      } finally {
+        aiTryOnBusy = false;
+      }
     }
 
     function redrawTryOnCanvases() {
       const userPhoto = getActiveUserPhoto();
       if (!userPhoto) return;
-      if (lastTryOnLayers.look1.length) {
-        renderTryOnCanvas('tryon-canvas-0', userPhoto, lastTryOnLayers.look1, {
-          removeBg: currentLook1.removeBg,
-          opacity: currentLook1.opacity / 100,
-          showLayers: {
-            top: currentLook1.showTop,
-            bottom: currentLook1.showBottom,
-            outer: currentLook1.showOuter,
-            dress: currentLook1.showDress
-          }
-        });
-      } else {
-        renderTryOnCanvas('tryon-canvas-0', userPhoto, [], {});
+
+      if (document.getElementById('tryon-canvas-0')) {
+        if (lastTryOnLayers.look1.length) {
+          renderTryOnCanvas('tryon-canvas-0', userPhoto, lastTryOnLayers.look1, {
+            removeBg: currentLook1.removeBg,
+            opacity: currentLook1.opacity / 100,
+            autoFocus: currentLook1.autoFocus,
+            showLayers: {
+              top: currentLook1.showTop,
+              bottom: currentLook1.showBottom,
+              outer: currentLook1.showOuter,
+              dress: currentLook1.showDress
+            },
+            onDone: ({ hasLowRes }) => {
+              const tipEl = document.getElementById('look1-lowres-tip');
+              if (tipEl) tipEl.classList.toggle('hidden', !hasLowRes);
+            }
+          });
+        } else {
+          renderTryOnCanvas('tryon-canvas-0', userPhoto, [], { autoFocus: currentLook1.autoFocus });
+        }
       }
-      if (lastTryOnLayers.look2.length) {
+
+      if (document.getElementById('tryon-canvas-1') && lastTryOnLayers.look2.length) {
         renderTryOnCanvas('tryon-canvas-1', userPhoto, lastTryOnLayers.look2, {
           removeBg: currentLook1.removeBg,
-          opacity: currentLook1.opacity / 100
+          opacity: currentLook1.opacity / 100,
+          autoFocus: currentLook1.autoFocus
         });
       }
     }
@@ -2080,6 +2390,7 @@
       const labelEl = document.getElementById('look1-opacity-val');
       if (labelEl) labelEl.textContent = currentLook1.opacity + '%';
       redrawTryOnCanvases();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
     }
 
     function generateOutfits(randomize = true) {
@@ -2115,6 +2426,7 @@
 
       const isInitial = !currentOutfitsCache;
       if (randomize || isInitial) {
+        aiTryOnStatus = '';
         currentLook1.topIdx = pickIdx(tops, currentLook1.topIdx, isInitial);
         currentLook1.bottomIdx = pickIdx(bottoms, currentLook1.bottomIdx, isInitial);
         currentLook1.outerIdx = pickIdx(outers, currentLook1.outerIdx, isInitial);
@@ -2157,6 +2469,7 @@
       const bottomPhoto = isDressMode ? null : getItemPhoto(bottomWardrobe);
       const dressPhoto = isDressMode ? getItemPhoto(dressWardrobe) : null;
       const outerPhoto = season !== 'summer' ? getItemPhoto(outerWardrobe) : null;
+      const shoesPhoto = getItemPhoto(shoesWardrobe);
 
       const look1Layers = [
         dressPhoto ? { cat: 'dress', src: dressPhoto } : null,
@@ -2176,32 +2489,104 @@
         return `<button type="button" onclick="toggleLook1Layer('${key}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${on ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">${label}</button>`;
       };
 
+      const boardTile = (label, item, imgSrc) => `
+        <div class="p-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col items-center gap-1 text-center">
+          ${imgSrc
+            ? `<img src="${imgSrc}" onclick="openLightbox('${imgSrc}')" class="w-full h-20 object-contain rounded-lg bg-white/5 cursor-zoom-in" title="לחצי להגדלה" />`
+            : `<div class="w-full h-10 flex items-center justify-center text-[11px] text-[var(--muted-foreground)] bg-[var(--background)] rounded-lg">${label}</div>`
+          }
+          <div class="text-[10px] leading-tight line-clamp-2 text-[var(--foreground)] font-medium">${item.name}</div>
+        </div>
+      `;
+
+      const enabledForCache = look1Layers.filter(l => {
+        if (l.cat === 'top') return currentLook1.showTop;
+        if (l.cat === 'bottom') return currentLook1.showBottom;
+        if (l.cat === 'outer') return currentLook1.showOuter;
+        if (l.cat === 'dress') return currentLook1.showDress;
+        return true;
+      });
+      const aiKey = getAiTryOnCacheKey(userPhoto, enabledForCache);
+      const cachedAiImg = aiKey ? aiTryOnCache.get(aiKey) : null;
+
+      const userFocusX = Math.round((userPhoto?.zones?.top?.x || 0.5) * 100);
+      const userFocusY = Math.round(clampVal((userPhoto?.zones?.top?.y || 0.38) * 75, 10, 80));
+
       const look1TryOnHTML = userPhoto ? `
-        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (הדמות שלך)</span>
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="setLook1ViewMode('tryon')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${currentLook1.viewMode === 'tryon' ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">🪞 הלבשה עלייך</button>
+              <button type="button" onclick="setLook1ViewMode('board')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${currentLook1.viewMode === 'board' ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">🎨 לוח לוק לצידך</button>
+            </div>
             <button type="button" onclick="openCalibratorForLook()" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer">✏️ כוונון מיקום</button>
           </div>
-          <canvas id="tryon-canvas-0" onclick="openCanvasLightbox('tryon-canvas-0')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--border)] shadow-sm cursor-zoom-in"></canvas>
-          <div class="text-[11px] text-center text-[var(--muted-foreground)]">לחצי על התמונה להגדלה</div>
+
+          ${currentLook1.viewMode === 'board' ? `
+            <div class="grid grid-cols-2 gap-2 items-start">
+              <div class="space-y-1">
+                <img src="${userPhoto.src}" onclick="openLightbox('${userPhoto.src}')" style="object-position: ${userFocusX}% ${userFocusY}%" class="w-full h-56 object-cover rounded-xl border border-[var(--border)] cursor-zoom-in" title="הדמות שלך (לחצי להגדלה)" />
+                <div class="text-[10px] text-center text-[var(--muted-foreground)]">הדמות שלך</div>
+              </div>
+              <div class="grid grid-cols-1 gap-1.5">
+                ${isDressMode
+                  ? boardTile('👗 שמלה', dressWardrobe, dressPhoto)
+                  : boardTile('👕 טופ', topWardrobe, topPhoto) + boardTile('👖 תחתון', bottomWardrobe, bottomPhoto)
+                }
+                ${season !== 'summer' && outerPhoto ? boardTile('🧥 עליונית', outerWardrobe, outerPhoto) : ''}
+                ${shoesPhoto ? boardTile('👟 נעליים', shoesWardrobe, shoesPhoto) : ''}
+              </div>
+            </div>
+          ` : `
+            <canvas id="tryon-canvas-0" onclick="openCanvasLightbox('tryon-canvas-0')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--border)] shadow-sm cursor-zoom-in"></canvas>
+            <div class="text-[11px] text-center text-[var(--muted-foreground)]">לחצי על התמונה להגדלה</div>
+            <div id="look1-lowres-tip" class="hidden p-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[11px] space-y-1.5">
+              <div class="text-[var(--muted-foreground)]">התמונה השמורה של הבגד קטנה/מטושטשת — החליפי לתמונה חדה מהגלריה או בהדבקה:</div>
+              <div class="flex flex-wrap gap-1.5">
+                <label class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+                  📷 העלי תמונה חדה
+                  <input type="file" accept="image/*" onchange="replaceLook1ActivePhoto(this)" class="hidden" />
+                </label>
+                <button type="button" onclick="pasteLook1ActivePhoto()" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold cursor-pointer">
+                  📋 הדבק תמונה חדה
+                </button>
+              </div>
+            </div>
+            ${look1Layers.length ? `
+              <div class="flex flex-wrap justify-center gap-1.5">
+                ${togglePill('showDress', '👗 שמלה', dressPhoto)}
+                ${togglePill('showTop', '👕 טופ', topPhoto)}
+                ${togglePill('showBottom', '👖 תחתון', bottomPhoto)}
+                ${togglePill('showOuter', '🧥 עליונית', outerPhoto)}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" ${currentLook1.removeBg ? 'checked' : ''} onchange="setLook1BgRemoval(this.checked)" class="accent-[var(--primary)]" />
+                  <span>הסרת רקע</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" ${currentLook1.autoFocus ? 'checked' : ''} onchange="setLook1AutoFocus(this.checked)" class="accent-[var(--primary)]" />
+                  <span>🔍 התמקדות בדמות</span>
+                </label>
+                <label class="flex items-center gap-1.5">
+                  <span>שקיפות (<span id="look1-opacity-val">${currentLook1.opacity}%</span>)</span>
+                  <input type="range" min="40" max="100" value="${currentLook1.opacity}" oninput="setLook1Opacity(this.value)" class="w-16 accent-[var(--primary)]" />
+                </label>
+              </div>
+            ` : '<div class="text-[11px] text-center text-[var(--muted-foreground)]">לפריטים שנבחרו אין עדיין תמונות בארון — הוסיפי תמונות כדי לראות הדמיה.</div>'}
+          `}
+
           ${look1Layers.length ? `
-            <div class="flex flex-wrap justify-center gap-1.5">
-              ${togglePill('showDress', '👗 שמלה', dressPhoto)}
-              ${togglePill('showTop', '👕 טופ', topPhoto)}
-              ${togglePill('showBottom', '👖 תחתון', bottomPhoto)}
-              ${togglePill('showOuter', '🧥 עליונית', outerPhoto)}
+            <div class="pt-2 border-t border-[var(--border)] space-y-2">
+              <button type="button" onclick="generateAiTryOn()" class="w-full py-2 rounded-full border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">
+                ✨ צור הדמיה ריאליסטית (AI)
+              </button>
+              <div id="ai-tryon-status" class="text-[11px] text-center ${aiTryOnStatus ? (aiTryOnStatusIsError ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]') : 'hidden'}">${aiTryOnStatus}</div>
+              <div id="ai-tryon-result" class="${cachedAiImg ? '' : 'hidden'}">
+                ${cachedAiImg ? `<img src="${cachedAiImg}" onclick="openLightbox('${cachedAiImg}')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--primary)] shadow cursor-zoom-in" title="לחצי להגדלה" />` : ''}
+              </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
-              <label class="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" ${currentLook1.removeBg ? 'checked' : ''} onchange="setLook1BgRemoval(this.checked)" class="accent-[var(--primary)]" />
-                <span>הסרת רקע</span>
-              </label>
-              <label class="flex items-center gap-1.5">
-                <span>שקיפות (<span id="look1-opacity-val">${currentLook1.opacity}%</span>)</span>
-                <input type="range" min="40" max="100" value="${currentLook1.opacity}" oninput="setLook1Opacity(this.value)" class="w-16 accent-[var(--primary)]" />
-              </label>
-            </div>
-          ` : '<div class="text-[11px] text-center text-[var(--muted-foreground)]">לפריטים שנבחרו אין עדיין תמונות בארון — הוסיפי תמונות כדי לראות הדמיה.</div>'}
+          ` : ''}
         </div>
       ` : '';
 
