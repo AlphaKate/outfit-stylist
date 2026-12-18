@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.7</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.8</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -324,6 +324,45 @@
               <option value="transition">מעבר (אביב/סתיו)</option>
             </select>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select id="item-color" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="">צבע: זיהוי אוטומטי</option>
+              <option value="white">לבן / שמנת</option>
+              <option value="black">שחור</option>
+              <option value="gray">אפור</option>
+              <option value="blue">כחול / דנים</option>
+              <option value="beige">בז׳ / חום / קאמל</option>
+              <option value="red">אדום / בורדו</option>
+              <option value="pink">ורוד / קורל</option>
+              <option value="green">ירוק / זית</option>
+              <option value="yellow">צהוב / חרדל</option>
+              <option value="purple">סגול</option>
+              <option value="print">הדפס / פרחוני</option>
+            </select>
+            <select id="item-fabric" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="">סוג בד: זיהוי אוטומטי</option>
+              <option value="cotton">כותנה / טריקו</option>
+              <option value="denim">דנים / ג׳ינס</option>
+              <option value="knit">סריג / צמר</option>
+              <option value="linen">פשתן</option>
+              <option value="chiffon">שיפון / ויסקוזה נשפכת</option>
+              <option value="satin">סאטן / משי</option>
+              <option value="tailored">אריג מחויט</option>
+              <option value="leather">עור / דמוי עור</option>
+              <option value="fleece">פוטר / ספורטיבי</option>
+            </select>
+            <select id="item-texture" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="">טקסטורה: זיהוי אוטומטי</option>
+              <option value="smooth">חלק / מאט</option>
+              <option value="ribbed">ריב / פסים</option>
+              <option value="chunky">סרוג בעל נפח</option>
+              <option value="flowy">נשפך / אוורירי</option>
+              <option value="glossy">מבריק / סאטן</option>
+              <option value="structured">אריג מובנה / טוויד</option>
+              <option value="printed">מודפס / פרחוני</option>
+              <option value="lace">תחרה / רקום</option>
+            </select>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
             <label class="flex flex-col gap-1 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] cursor-pointer">
               <span class="font-semibold">📄 דף לבן (White Balance)</span>
@@ -414,7 +453,7 @@
 
     <!-- TAB 3: OUTFITS -->
     <section id="tab-outfits" class="tab-panel hidden space-y-4">
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+      <div id="user-photos-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold">📸 התמונות שלי להדמיה (הלבשת הדמות)</h2>
@@ -497,9 +536,17 @@
           <div class="font-bold text-sm">לוקים מותאמים אישית</div>
           <div id="outfit-summary" class="text-[var(--muted-foreground)]"></div>
         </div>
-        <button onclick="generateOutfits()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
-          🔄 רענן הצעות לוקים
-        </button>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" data-outfits-display="tryon" onclick="setLook1ViewMode('tryon')" class="outfits-display-btn px-3 py-2 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition cursor-pointer">
+            🪞 עם הדמיה
+          </button>
+          <button type="button" data-outfits-display="styling" onclick="setLook1ViewMode('styling')" class="outfits-display-btn px-3 py-2 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)] font-semibold transition cursor-pointer">
+            🧩 שילוב בלבד + איך ללבוש (ללא הדמיה)
+          </button>
+          <button onclick="generateOutfits()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            🔄 רענן הצעות לוקים
+          </button>
+        </div>
       </div>
       <div id="outfits-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
     </section>
@@ -787,6 +834,98 @@
         }
       }
     };
+
+    const ITEM_COLORS = {
+      white: { label: 'לבן / שמנת', hex: '#f8fafc', family: 'neutral', en: 'white cream', regex: /לבנ|לבן|שמנת|שנהב|אוף ווייט|off[- ]?white|white|cream|ivory|ecru/i },
+      black: { label: 'שחור', hex: '#18181b', family: 'neutral', en: 'black', regex: /שחור|שחורה|black/i },
+      gray: { label: 'אפור / כסוף', hex: '#94a3b8', family: 'neutral', en: 'grey gray', regex: /אפור|אפורה|כסוף|פחם|gr[ae]y|charcoal|silver/i },
+      blue: { label: 'כחול / דנים', hex: '#2563eb', family: 'denim', en: 'blue navy denim', regex: /כחול|תכלת|ג׳ינס|ג'ינס|דנים|נייבי|blue|navy|denim|indigo/i },
+      beige: { label: 'בז׳ / חום / קאמל', hex: '#d6bfa9', family: 'neutral', en: 'beige camel tan', regex: /בז׳|בז'|קאמל|חום|חומר|חול|שוקולד|מוקה|אבן|beige|camel|tan|brown|khaki|taupe|nude/i },
+      red: { label: 'אדום / בורדו', hex: '#dc2626', family: 'warm', en: 'red burgundy', regex: /אדום|אדומה|בורדו|יין|red|burgundy|wine|crimson|maroon/i },
+      pink: { label: 'ורוד / קורל', hex: '#ec4899', family: 'warm', en: 'pink blush coral', regex: /ורוד|ורודה|קורל|פוקסיה|אפרסק|pink|blush|rose|coral|peach/i },
+      green: { label: 'ירוק / זית', hex: '#16a34a', family: 'cool', en: 'olive green sage', regex: /ירוק|זית|מרווה|אמרלד|חאקי|green|olive|sage|emerald|mint/i },
+      yellow: { label: 'צהוב / חרדל', hex: '#eab308', family: 'warm', en: 'yellow mustard gold', regex: /צהוב|חרדל|זהב|לימון|yellow|mustard|gold/i },
+      purple: { label: 'סגול / לילך', hex: '#7c3aed', family: 'cool', en: 'purple lavender', regex: /סגול|לילך|לבנדר|purple|lilac|lavender|plum/i },
+      print: { label: 'הדפס / פרחוני', hex: '#f59e0b', family: 'print', en: 'floral printed patterned', regex: /פרח|הדפס|משובץ|מנומר|פסים|נקודות|floral|print|plaid|stripe|polka|leopard/i }
+    };
+
+    const ITEM_FABRICS = {
+      cotton: { label: 'כותנה / טריקו', weight: 'crisp', en: 'cotton shirt', regex: /כותנה|כפתור|טריקו|טי|פופלין|cotton|tee|poplin|button/i },
+      denim: { label: 'דנים / ג׳ינס', weight: 'denim', en: 'denim jeans', regex: /דנים|ג׳ינס|ג'ינס|denim|jeans?|chambray/i },
+      knit: { label: 'סריג / צמר', weight: 'knit', en: 'knit sweater', regex: /סריג|סרוג|קרדיגן|צמר|קשמיר|ריב|knit|sweater|cardigan|wool|cashmere|pullover/i },
+      linen: { label: 'פשתן', weight: 'crisp', en: 'linen', regex: /פשתן|linen/i },
+      chiffon: { label: 'שיפון / ויסקוזה נשפכת', weight: 'drapey', en: 'chiffon blouse', regex: /שיפון|ויסקוז|נשפכ|שמלת מידי|שמלה|chiffon|viscose|rayon|georgette|crepe/i },
+      satin: { label: 'סאטן / משי', weight: 'drapey', en: 'satin silk', regex: /סאטן|סאטין|משי|satin|silk/i },
+      tailored: { label: 'אריג מחויט', weight: 'structured', en: 'tailored', regex: /בלייזר|מחויט|מעיל|טרנץ|ז׳קט|ז'קט|blazer|tailored|trench|suit|trousers?/i },
+      leather: { label: 'עור / דמוי עור', weight: 'structured', en: 'leather', regex: /עור|מגפ|נעל|סניקרס|סנדל|leather|suede|boot|sneaker|shoe/i },
+      fleece: { label: 'פוטר / ספורטיבי', weight: 'casual', en: 'sweatshirt fleece', regex: /פוטר|סווטשירט|קפוצ|טייץ|fleece|sweatshirt|hoodie|legging/i }
+    };
+
+    const ITEM_TEXTURES = {
+      smooth: { label: 'חלק / מאט', en: 'smooth matte', regex: /חלק|חלקה|נקי|נקיות|matte|smooth/i },
+      ribbed: { label: 'ריב / פסים', en: 'ribbed', regex: /ריב|פסים|קורדורוי|rib(?:bed)?|stripe|corduroy/i },
+      chunky: { label: 'סרוג בעל נפח', en: 'chunky knit', regex: /צמה|עבה|צמר|chunky|cable|fuzzy/i },
+      flowy: { label: 'נשפך / אוורירי', en: 'flowy draped', regex: /אווריר|נשפכ|שיפון|מעטפת|פשתן|flowy|draped|linen|chiffon|wrap/i },
+      glossy: { label: 'מבריק / סאטן', en: 'satin sheen', regex: /סאטן|מבריק|לכה|משי|satin|silk|gloss|shiny|metallic/i },
+      structured: { label: 'אריג מובנה / טוויד', en: 'structured tailored', regex: /מחויט|בלייזר|טוויד|ג׳ינס|ג'ינס|דנים|מובנה|טרנץ|מעיל|structured|tweed|blazer|denim/i },
+      printed: { label: 'מודפס / פרחוני', en: 'printed floral', regex: /פרח|הדפס|משובץ|מנומר|נקודות|floral|print|plaid|pattern/i },
+      lace: { label: 'תחרה / רקום', en: 'lace', regex: /תחרה|רקומ|רקמה|קרושה|lace|embroider|crochet/i }
+    };
+
+    function inferItemAttributes(item) {
+      if (!item || typeof item !== 'object') {
+        return {
+          colorKey: 'white', color: ITEM_COLORS.white,
+          fabricKey: 'cotton', fabric: ITEM_FABRICS.cotton,
+          textureKey: 'smooth', texture: ITEM_TEXTURES.smooth
+        };
+      }
+      const txt = `${item.name || ''} ${item.details || ''}`.toLowerCase();
+
+      let colorKey = item.color && ITEM_COLORS[item.color] ? item.color : '';
+      if (!colorKey) {
+        for (const k of Object.keys(ITEM_COLORS)) {
+          if (ITEM_COLORS[k].regex.test(txt)) { colorKey = k; break; }
+        }
+      }
+      if (!colorKey) {
+        colorKey = item.cat === 'outer' || item.cat === 'shoes' ? 'black' : item.cat === 'bottom' ? 'blue' : 'beige';
+      }
+
+      let fabricKey = item.fabric && ITEM_FABRICS[item.fabric] ? item.fabric : '';
+      if (!fabricKey) {
+        for (const k of Object.keys(ITEM_FABRICS)) {
+          if (ITEM_FABRICS[k].regex.test(txt)) { fabricKey = k; break; }
+        }
+      }
+      if (!fabricKey) {
+        fabricKey = item.cat === 'outer' ? 'tailored' : item.cat === 'bottom' ? 'denim' : item.cat === 'dress' ? 'chiffon' : item.cat === 'shoes' ? 'leather' : 'cotton';
+      }
+
+      let textureKey = item.texture && ITEM_TEXTURES[item.texture] ? item.texture : '';
+      if (!textureKey) {
+        for (const k of Object.keys(ITEM_TEXTURES)) {
+          if (ITEM_TEXTURES[k].regex.test(txt)) { textureKey = k; break; }
+        }
+      }
+      if (!textureKey) {
+        if (fabricKey === 'knit') textureKey = 'chunky';
+        else if (fabricKey === 'satin') textureKey = 'glossy';
+        else if (fabricKey === 'chiffon' || fabricKey === 'linen') textureKey = 'flowy';
+        else if (fabricKey === 'tailored' || fabricKey === 'denim') textureKey = 'structured';
+        else if (colorKey === 'print') textureKey = 'printed';
+        else textureKey = 'smooth';
+      }
+
+      return {
+        colorKey,
+        color: ITEM_COLORS[colorKey] || ITEM_COLORS.beige,
+        fabricKey,
+        fabric: ITEM_FABRICS[fabricKey] || ITEM_FABRICS.cotton,
+        textureKey,
+        texture: ITEM_TEXTURES[textureKey] || ITEM_TEXTURES.smooth
+      };
+    }
 
     const DEFAULT_WARDROBE = [
       { id: 1, name: 'ג׳ינס כחול גזרה גבוהה', cat: 'bottom', season: 'all' },
@@ -1330,6 +1469,7 @@
         const missingPhotos = !item.imgWhiteBalance || !item.imgTexture || !item.imgStructure;
         const extras = item.extraImages || [];
         const safeId = escapeHtml(item.id);
+        const attrs = inferItemAttributes(item);
         const searchUrl = item.url || (/shein/i.test(item.name) ? `https://il.shein.com/pdsearch/${encodeURIComponent(item.name)}/` : `https://www.google.com/search?q=${encodeURIComponent(item.name)}`);
         return `
         <div class="flex flex-col justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
@@ -1340,6 +1480,10 @@
                 ${missingPhotos ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">להשלמה בהמשך</span>' : ''}
               </div>
               <div class="text-[var(--muted-foreground)] mt-0.5">${SEASON_LABELS[item.season] || ''}</div>
+              <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[10px] text-[var(--muted-foreground)]">
+                <span class="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${attrs.color.hex}"></span>
+                <span>${escapeHtml(attrs.color.label)} · ${escapeHtml(attrs.fabric.label)} · ${escapeHtml(attrs.texture.label)}</span>
+              </div>
               <div class="flex flex-wrap items-center gap-2 mt-0.5">
                 <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener" class="text-[11px] text-[var(--primary)] underline">${item.url ? 'קישור למוצר ↗' : 'חפש באתר ↗'}</a>
                 <button type="button" onclick="fetchItemDetails('${safeId}')" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer">🔍 זהה פרטים</button>
@@ -1415,12 +1559,18 @@
         readCompressedImage(document.getElementById('img-structure')),
         ...extraFiles.map(f => compressFile(f, 640, 0.82))
       ]);
+      const pickedColor = document.getElementById('item-color')?.value || '';
+      const pickedFabric = document.getElementById('item-fabric')?.value || '';
+      const pickedTexture = document.getElementById('item-texture')?.value || '';
       const newItem = {
         id: generateItemId(),
         name,
         url: url || null,
         cat: document.getElementById('item-cat').value,
         season: document.getElementById('item-season').value,
+        ...(pickedColor ? { color: pickedColor } : {}),
+        ...(pickedFabric ? { fabric: pickedFabric } : {}),
+        ...(pickedTexture ? { texture: pickedTexture } : {}),
         imgWhiteBalance,
         imgTexture,
         imgStructure,
@@ -1429,6 +1579,9 @@
       state.wardrobe.unshift(newItem);
       document.getElementById('item-name').value = '';
       document.getElementById('item-url').value = '';
+      if (document.getElementById('item-color')) document.getElementById('item-color').value = '';
+      if (document.getElementById('item-fabric')) document.getElementById('item-fabric').value = '';
+      if (document.getElementById('item-texture')) document.getElementById('item-texture').value = '';
       document.getElementById('img-wb').value = '';
       document.getElementById('img-texture').value = '';
       document.getElementById('img-structure').value = '';
@@ -1471,11 +1624,15 @@
         alert('כדי לזהות פרטים אוטומטית (חומרים, גזרה, צבע), יש להזין Gemini API Key בתיבת ניתוח הסל.');
         return;
       }
-      const parts = [{ text: `תאר בקצרה בעברית (2-3 שורות) את הפריט "${item.name}": חומרים/הרכב בד משוער, צבע, גזרה וסגנון.` }];
-      const imgData = item.imgStructure || item.imgTexture || item.imgWhiteBalance;
-      if (imgData && imgData.includes(',')) {
+      const parts = [{
+        text: `Analyze the clothing item "${item.name}". Return ONLY a JSON object with keys: "color" (one of: white, black, gray, blue, beige, red, pink, green, yellow, purple, print), "fabric" (one of: cotton, denim, knit, linen, chiffon, satin, tailored, leather, fleece), "texture" (one of: smooth, ribbed, chunky, flowy, glossy, structured, printed, lace), "details" (short Hebrew summary in 2 lines about fabric composition, true color vs white-balance if shown, cut, and styling feel).`
+      }];
+      const imgs = [item.imgStructure, item.imgWhiteBalance, item.imgTexture]
+        .filter((s, idx, arr) => s && s.includes(',') && arr.indexOf(s) === idx)
+        .slice(0, 3);
+      imgs.forEach(imgData => {
         parts.push({ inline_data: { mime_type: 'image/jpeg', data: imgData.split(',')[1] } });
-      }
+      });
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
           method: 'POST',
@@ -1487,9 +1644,24 @@
           alert('שגיאת Gemini API: ' + (json.error?.message || res.status));
           return;
         }
-        item.details = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        const txt = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (match) {
+          try {
+            const parsed = JSON.parse(match[0]);
+            if (parsed.color && ITEM_COLORS[parsed.color]) item.color = parsed.color;
+            if (parsed.fabric && ITEM_FABRICS[parsed.fabric]) item.fabric = parsed.fabric;
+            if (parsed.texture && ITEM_TEXTURES[parsed.texture]) item.texture = parsed.texture;
+            item.details = (parsed.details || txt).trim();
+          } catch {
+            item.details = txt;
+          }
+        } else {
+          item.details = txt;
+        }
         saveProfile();
         renderWardrobe();
+        syncWardrobeToOutfits(false);
         if (driveToken) syncToGoogleDrive();
       } catch (e) {
         alert('שגיאה בזיהוי פרטים: ' + e.message);
@@ -2714,7 +2886,14 @@
     }
 
     function setLook1ViewMode(mode) {
-      currentLook1.viewMode = mode === 'board' ? 'board' : 'tryon';
+      currentLook1.viewMode = (mode === 'board' || mode === 'styling') ? mode : 'tryon';
+      if (currentLook1.viewMode === 'styling') {
+        const season = document.getElementById('season').value;
+        if (getSeasonCandidates('outer', season).length > 0) {
+          currentLook1.showOuter = true;
+        }
+        aiStylingStatus = '';
+      }
       renderOutfits(false);
     }
 
@@ -2964,15 +3143,392 @@
       renderOutfits(randomize);
     }
 
+    let stylingComboRankIdx = 0;
+    const aiStylingCache = new Map();
+    let aiStylingStatus = '';
+    let aiStylingStatusIsError = false;
+    let aiStylingBusy = false;
+
+    function scoreComboHarmony({ top, bottom, outer, shoes, season }) {
+      const topA = inferItemAttributes(top);
+      const botA = inferItemAttributes(bottom);
+      const outA = outer ? inferItemAttributes(outer) : null;
+      const shoeA = inferItemAttributes(shoes);
+
+      let score = 0;
+      const colorReasons = [];
+      const textureReasons = [];
+
+      if (botA.color.family === 'neutral' || botA.color.family === 'denim') {
+        score += 3;
+        colorReasons.push(`בסיס רגוע ב${botA.color.label} שקל לשלב`);
+      }
+      if (topA.color.family === 'neutral' || (outA && outA.color.family === 'neutral')) {
+        score += 2;
+      }
+      if ((topA.colorKey === 'white' || topA.colorKey === 'beige') && (botA.colorKey === 'black' || botA.colorKey === 'blue')) {
+        score += 3;
+        colorReasons.push(`ניגוד נקי בין ${topA.color.label} למעלה ל${botA.color.label} למטה`);
+      } else if (outA && (topA.colorKey === outA.colorKey || botA.colorKey === outA.colorKey)) {
+        score += 3;
+        colorReasons.push('חיבור מונוכרומטי מחבר בין השכבות');
+      }
+      if (shoeA.color.family === 'neutral' || (outA && shoeA.colorKey === outA.colorKey) || shoeA.colorKey === topA.colorKey) {
+        score += 2;
+        if (shoeA.colorKey === topA.colorKey || (outA && shoeA.colorKey === outA.colorKey)) {
+          colorReasons.push(`אפקט סנדוויץ׳: הנעליים מתכתבות עם ${outA && shoeA.colorKey === outA.colorKey ? 'העליונית' : 'החולצה'}`);
+        }
+      }
+      const printCount = [topA, botA, outA].filter(x => x && x.colorKey === 'print').length;
+      if (printCount > 1) score -= 3;
+
+      if (outA && outA.fabric.weight === 'structured' && topA.fabric.weight !== 'structured') {
+        score += 4;
+        textureReasons.push(`${outA.fabric.label} מובנה מאזן את ה${topA.fabric.label} הרך שמתחת`);
+      }
+      if (topA.textureKey !== botA.textureKey) {
+        score += 3;
+        textureReasons.push(`משחק טקסטורות מעניין בין ${topA.texture.label} בחולצה ל${botA.texture.label} במכנס`);
+      }
+      if (outA && topA.textureKey === 'chunky' && outA.textureKey === 'chunky') {
+        score -= 2;
+      }
+
+      [top, bottom, outer, shoes].filter(Boolean).forEach(it => {
+        if (isItemInSeason(it, season)) score += 2;
+        if (getItemPhoto(it)) score += 1;
+      });
+
+      return {
+        score,
+        colorReason: colorReasons[0] || `שילוב גוונים מאוזן (${[outA?.color.label, topA.color.label, botA.color.label, shoeA.color.label].filter(Boolean).join(' + ')})`,
+        textureReason: textureReasons[0] || `חיבור בין ${topA.fabric.label} ל${botA.fabric.label}`
+      };
+    }
+
+    function autoMatchStylingCombo() {
+      const season = document.getElementById('season').value;
+      const tops = getSeasonCandidates('top', season).slice(0, 6);
+      const bottoms = getSeasonCandidates('bottom', season).slice(0, 6);
+      const outers = getSeasonCandidates('outer', season).slice(0, 6);
+      const shoes = getSeasonCandidates('shoes', season).slice(0, 6);
+
+      const outerPool = outers.length ? outers : [null];
+      const topPool = tops.length ? tops : [null];
+      const botPool = bottoms.length ? bottoms : [null];
+      const shoePool = shoes.length ? shoes : [null];
+
+      const scored = [];
+      for (const outer of outerPool) {
+        for (const top of topPool) {
+          for (const bottom of botPool) {
+            for (const shoe of shoePool) {
+              const info = scoreComboHarmony({ top, bottom, outer, shoes: shoe, season });
+              scored.push({ top, bottom, outer, shoes: shoe, score: info.score });
+            }
+          }
+        }
+      }
+      scored.sort((a, b) => b.score - a.score);
+      const topChoices = scored.slice(0, Math.min(8, scored.length));
+      const picked = topChoices[stylingComboRankIdx % Math.max(1, topChoices.length)];
+      stylingComboRankIdx++;
+
+      if (picked) {
+        currentLook1.mode = 'separates';
+        if (picked.top) { currentLook1.topId = picked.top.id; currentLook1.showTop = true; }
+        if (picked.bottom) { currentLook1.bottomId = picked.bottom.id; currentLook1.showBottom = true; }
+        if (picked.outer) { currentLook1.outerId = picked.outer.id; currentLook1.showOuter = true; }
+        else currentLook1.showOuter = false;
+        if (picked.shoes) currentLook1.shoesId = picked.shoes.id;
+      }
+      currentLook1.viewMode = 'styling';
+      look1PinnedAfterAdd = true;
+      aiStylingStatus = '';
+      renderOutfits(false);
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+    }
+
+    function buildHowToWearGuide({ top, bottom, outer, dress, shoes, isDressMode, shape, season }) {
+      const topA = top ? inferItemAttributes(top) : null;
+      const botA = bottom ? inferItemAttributes(bottom) : null;
+      const outA = (outer && currentLook1.showOuter) ? inferItemAttributes(outer) : null;
+      const dressA = dress ? inferItemAttributes(dress) : null;
+      const shoeA = shoes ? inferItemAttributes(shoes) : null;
+
+      const shapeTuckNote = {
+        hourglass: 'במבנה שעון חול, שמירה על חגורה בקו המותן הצר שומרת על האיזון הטבעי.',
+        pear: 'במבנה אגס, גזרה גבוהה ותחוב נקי מושכים את המבט לחלק העליון ומאזנים את הירכיים.',
+        apple: 'במבנה תפוח, כדאי לבחור תחוב קדמי רך (לא מתוח) ולפתוח צווארון V להארכת פלג הגוף.',
+        rectangle: 'במבנה מלבן, חגורה דקה ותחוב עם בלוזון רך יוצרים קו מותן ברור ומודגש.',
+        inverted: 'במבנה משולש הפוך, חולצה תחובה בליווי מכנסיים בגזרה ישרה/רחבה יוצרים פרופורציה מושלמת.'
+      }[shape] || '';
+
+      const quickChips = [];
+      let topBottomText = '';
+
+      if (isDressMode && dress) {
+        quickChips.push('👗 הדגשת מותן עם חגורה', '✨ פתיחת מחשוף/צווארון');
+        if (outA) quickChips.push('🧥 שכבה פתוחה מעל השמלה');
+        quickChips.push('👠 מרווח קרסול נקי');
+
+        topBottomText = `שמלה (${dressA.fabric.label}, ${dressA.texture.label}) תיראה הכי מדויקת כשקו המותן מוגדר: אם הגזרה משוחררת מעט, הוסיפי **חגורה דקה** בדיוק בחלק הצר של המותן (לא נמוך על הירכיים). ${shapeTuckNote}`;
+      } else {
+        const fabricKey = topA ? topA.fabricKey : 'cotton';
+        if (fabricKey === 'knit') {
+          quickChips.push('👕 תחוב חלקי בחזית (French Tuck)', '〰️ חגורה גלויה במרכז');
+          topBottomText = `בגלל שמדובר ב${topA.fabric.label} עם טקסטורת ${topA.texture.label}, **אל תשאירי את החולצה תלויה ורפויה וגם אל תדחסי את כולה**. בצעי **תחוב קדמי חלקי (French Tuck)**: הכניסי 5–7 ס״מ מאמצע החזית לתוך המכנסיים ותני לצדדים ולגב להשתפל ברכות. השחילי **חגורה דקה עם אבזם עדין** שתציץ בדיוק בנקודת התחוב. ${shapeTuckNote}`;
+        } else if (fabricKey === 'chiffon' || fabricKey === 'satin') {
+          quickChips.push('👕 תחוב מלא מסודר', '〰️ חגורה מדגישת מותן');
+          topBottomText = `בד ${topA.fabric.label} הוא נשפך ועדין ולכן **חייב מסגרת במותן**: הכניסי את החולצה **לגמרי לתוך מכנס בגזרה גבוהה** (הימנעי מהשארת הבד רפוי בחוץ שמעלים את הצורה). הוסיפי **חגורה דקה בצבע הנעל או השחור** ומשכי חצי ס״מ של אווריריות בקו החגורה. ${shapeTuckNote}`;
+        } else if (fabricKey === 'fleece') {
+          quickChips.push('👕 קיפול מותן קדמי קל', '〰️ תיק קרוס-בודי מאזן');
+          topBottomText = `כדי שסווטשירט או בד ${topA.fabric.label} לא ייראה "זרוק", בצעי **French Tuck עדין במרכז** או קפלי את השוליים התחתונים פנימה עד קו עצם המותן — כך נוצרת חלוקת 1/3 עליון ו-2/3 רגליים מחמיאה. ${shapeTuckNote}`;
+        } else {
+          quickChips.push('👕 תחוב בחזית / מלא', '〰️ חגורה במותן', '✨ פתיחת 1–2 כפתורים');
+          topBottomText = `אל תשאירי את החולצה רפויה על המכנסיים: לבשי את ה${topA ? topA.fabric.label : 'חולצה'} **תחובה בתוך המכנסיים** (מלא לגימור מוקפד או חצי-תחוב אם הגזרה רחבה), פתחי כפתור-שניים עליונים לצוואר V מאריך, וחזקי עם **חגורה** שתשבור את החיבור בין הטופ למכנס. ${shapeTuckNote}`;
+        }
+        if (outA) quickChips.push('🧥 עליונית פתוחה + קיפול שרוול');
+        else quickChips.push('✨ שרוולים מופשלים מעל פרק היד');
+      }
+
+      let outerText = '';
+      if (outA && outer) {
+        if (outA.fabricKey === 'tailored') {
+          outerText = `לבשי את העליונית (${escapeOuterName(outer.name)}) **פתוחה לחלוטין** מעל הטופ התחוב והחגורה — הפתיחה יוצרת שני פסים אנכיים מאריכים ומראים את קו המותן. הפשילי את השרוולים כ-3–4 ס״מ (או קיפול נקי) כדי לחשוף את פרק היד; זה מייצר מראה שיקי ולא נוקשה.`;
+        } else if (outA.fabricKey === 'knit') {
+          outerText = `השאירי את הקרדיגן פתוח מעל הבסיס התחוב; כשהשכבה הפנימית תחובה ומסודרת עם חגורה, הקרדיגן הרך מוסיף נפח נינוח בלי להכביד. מומלץ להרים מעט את השרוולים עד אמצע האמה.`;
+        } else {
+          outerText = `לבשי את העליונית פתוחה מעל הטופ התחוב כדי שהחגורה תישאר גלויה ותגדיר מותן. קפל עדין בשרוול ישבור כובד ויאזן את השכבות.`;
+        }
+      } else {
+        outerText = `כאשר לובשים את השילוב ללא עליונית, **הפשלת השרוולים עד מעל פרק היד** (או קיפול שרוול קצר אחד) יוצרת מיד מראה מלוטש יותר. אפשר להוסיף חגורה ותיק כתף או שרשרת קצרה במסגרת הצוואר.`;
+      }
+
+      const harmony = scoreComboHarmony({
+        top: isDressMode ? dress : top,
+        bottom,
+        outer: outA ? outer : null,
+        shoes,
+        season
+      });
+      const attrBits = [
+        outA ? `עליונית: ${outA.color.label} (${outA.fabric.label}, ${outA.texture.label})` : null,
+        !isDressMode && topA ? `חולצה: ${topA.color.label} (${topA.fabric.label}, ${topA.texture.label})` : null,
+        !isDressMode && botA ? `מכנס: ${botA.color.label} (${botA.fabric.label}, ${botA.texture.label})` : null,
+        isDressMode && dressA ? `שמלה: ${dressA.color.label} (${dressA.fabric.label}, ${dressA.texture.label})` : null,
+        shoeA ? `נעליים: ${shoeA.color.label} (${shoeA.fabric.label})` : null
+      ].filter(Boolean).join(' • ');
+      const fabricColorText = `${harmony.textureReason}. מבחינת צבעים: ${harmony.colorReason}. פירוט: ${attrBits}.`;
+
+      const shoeName = (shoes?.name || '').toLowerCase();
+      let shoesText = '';
+      if (/סניקרס|sneaker|trainer/.test(shoeName)) {
+        if (!quickChips.some(c => c.includes('מכפלת'))) quickChips.push('👟 מכפלת נקייה מעל הנעל');
+        shoesText = `עם סניקרס, הקפידי שמכפלת המכנסיים תגיע בדיוק עד גובה הקרסול או תישען קלות מעל הנעל (אפשר לקפל **קיפול אחד חד של 2–3 ס״מ**), עם גרביים נמוכות שלא מציצות — והתאימי תיק בגוון העליונית או החגורה.`;
+      } else if (/מגפ|boot/.test(shoeName)) {
+        if (!quickChips.some(c => c.includes('מגף'))) quickChips.push('🥾 נפילה חלקה או התאמת צבע');
+        shoesText = `עם מגפונים, בחרי אם המכנס יורד בחופשיות מעל חלקו העליון של המגף (מראה מאריך לרגל) או נעצר ממש בקו שפת המגף בגזרת סקיני/קרופ. חיבור צבע בין המגפונים לחגורה יוצר לוק שלם.`;
+      } else {
+        if (!quickChips.some(c => c.includes('קרסול'))) quickChips.push('👠 מרווח קרסול נקי');
+        shoesText = `נעלי סירה, מוקסינים או סנדלים עדינים עובדים נפלא עם חשיפה קלה של הקרסול מתחת למכפלת, ותוספת עגילים או חגורה באותה שפת מתכת (זהב/כסף) סוגרת את המראה.`;
+      }
+
+      return {
+        quickChips: quickChips.slice(0, 4),
+        sections: [
+          { icon: isDressMode ? '👗' : '👕', title: isDressMode ? 'איך ללבוש את השמלה והמותן' : 'איך ללבוש את החולצה והמכנס (תחוב + חגורה)', text: topBottomText },
+          { icon: '🧥', title: 'איך ללבוש את העליונית והשרוולים', text: outerText },
+          { icon: '🎨', title: 'למה השילוב עובד — בד, צבע וטקסטורה', text: fabricColorText },
+          { icon: '👟', title: 'נעליים, מכפלת וסגירת הלוק', text: shoesText }
+        ]
+      };
+    }
+
+    function escapeOuterName(name) {
+      return (name || 'העליונית').split(' ').slice(0, 3).join(' ');
+    }
+
+    function buildWebLookExamples({ top, bottom, outer, dress, shoes, isDressMode }) {
+      const enGarment = (item, fallback) => {
+        if (!item) return fallback;
+        const n = (item.name || '').toLowerCase();
+        const a = inferItemAttributes(item);
+        let type = fallback;
+        if (item.cat === 'outer') {
+          type = /בלייזר|blazer/.test(n) ? 'blazer' : /קרדיגן|cardigan/.test(n) ? 'cardigan' : /טרנץ|trench/.test(n) ? 'trench coat' : 'jacket';
+        } else if (item.cat === 'bottom') {
+          type = /חצאית|skirt/.test(n) ? 'skirt' : /ג׳ינס|ג'ינס|jean/.test(n) ? 'high waisted jeans' : 'trousers';
+        } else if (item.cat === 'shoes') {
+          type = /סניקרס|sneaker/.test(n) ? 'white sneakers' : /מגפ|boot/.test(n) ? 'ankle boots' : 'shoes';
+        } else if (item.cat === 'dress') {
+          type = 'midi dress';
+        } else {
+          type = /סריג|sweater/.test(n) ? 'knit sweater' : /שיפון|blouse/.test(n) ? 'blouse' : /פשתן|linen/.test(n) ? 'linen shirt' : 'shirt';
+        }
+        return `${a.color.en.split(' ')[0]} ${type}`;
+      };
+
+      let parts = [];
+      let tuckTerm = '';
+      if (isDressMode) {
+        parts = [enGarment(dress, 'midi dress'), outer && currentLook1.showOuter ? enGarment(outer, 'blazer') : null, enGarment(shoes, 'boots')];
+        tuckTerm = 'belted';
+      } else {
+        const topA = inferItemAttributes(top);
+        tuckTerm = topA.fabricKey === 'knit' ? 'french tuck belt' : 'tucked in belt';
+        parts = [
+          enGarment(top, 'shirt'),
+          tuckTerm,
+          enGarment(bottom, 'jeans'),
+          outer && currentLook1.showOuter ? enGarment(outer, 'blazer') : null,
+          enGarment(shoes, 'sneakers')
+        ];
+      }
+
+      const queryText = parts.filter(Boolean).join(' ') + ' street style outfit woman';
+      const howQuery = `how to style ${parts.filter(Boolean).join(' ')} outfit`;
+
+      return {
+        queryText,
+        pinterestUrl: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(queryText)}`,
+        googleImagesUrl: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(queryText)}`,
+        howToStyleUrl: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(howQuery)}`
+      };
+    }
+
+    async function generateAiHowToWear() {
+      const statusEl = document.getElementById('ai-styling-guide-status');
+      const resultEl = document.getElementById('ai-styling-guide-result');
+      const setStatus = (msg, isErr = false) => {
+        aiStylingStatus = msg;
+        aiStylingStatusIsError = isErr;
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.classList.toggle('hidden', !msg);
+          statusEl.classList.toggle('text-[var(--error)]', isErr);
+          statusEl.classList.toggle('text-[var(--muted-foreground)]', !isErr);
+        }
+      };
+
+      const season = document.getElementById('season').value;
+      const tops = getSeasonCandidates('top', season);
+      const bottoms = getSeasonCandidates('bottom', season);
+      const outers = getSeasonCandidates('outer', season);
+      const dresses = getSeasonCandidates('dress', season);
+      const shoes = getSeasonCandidates('shoes', season);
+
+      const top = tops[getLook1SelectedIndex('top', tops)] || null;
+      const bottom = bottoms[getLook1SelectedIndex('bottom', bottoms)] || null;
+      const outer = (outers.length && currentLook1.showOuter) ? outers[getLook1SelectedIndex('outer', outers)] : null;
+      const dress = dresses[getLook1SelectedIndex('dress', dresses)] || null;
+      const shoe = shoes[getLook1SelectedIndex('shoes', shoes)] || null;
+      const isDressMode = currentLook1.mode === 'dress' && dresses.length > 0;
+
+      const cacheKey = [isDressMode ? dress?.id : top?.id, isDressMode ? '' : bottom?.id, outer?.id, shoe?.id, state.shape, season].join('|');
+      if (aiStylingCache.has(cacheKey)) {
+        if (resultEl) {
+          resultEl.innerHTML = `<div class="whitespace-pre-line leading-relaxed text-[var(--foreground)]">${escapeHtml(aiStylingCache.get(cacheKey))}</div>`;
+          resultEl.classList.remove('hidden');
+        }
+        setStatus('✓ מדריך הסטיילינג האישי מוכן.');
+        return;
+      }
+
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) {
+        setStatus('כדי לקבל דגשים מעמיקים מ-AI לפי התמונות הספציפיות, הזיני Gemini API Key בלשונית "2. הארון שלי" (ההנחיות החכמות והדוגמאות מהרשת למעלה פועלות בחינם ללא מפתח).', true);
+        return;
+      }
+
+      if (aiStylingBusy) return;
+      aiStylingBusy = true;
+      setStatus('מכין הוראות סטיילינג מפורטות לפי הבדים, הצבעים והטקסטורות...');
+
+      try {
+        const pieceDesc = (label, item) => {
+          if (!item) return null;
+          const a = inferItemAttributes(item);
+          return `${label}: ${item.name} [צבע: ${a.color.label}, בד: ${a.fabric.label}, טקסטורה: ${a.texture.label}${item.details ? ', פרטים: ' + item.details : ''}]`;
+        };
+        const itemsSummary = [
+          outer ? pieceDesc('עליונית', outer) : null,
+          isDressMode ? pieceDesc('שמלה', dress) : pieceDesc('חולצה', top),
+          isDressMode ? null : pieceDesc('מכנס/חצאית', bottom),
+          pieceDesc('נעליים', shoe)
+        ].filter(Boolean).join('\n');
+
+        const parts = [{
+          text: `את סטייליסטית אישית. המשתמשת במבנה גוף "${state.shape}", עונה "${SEASON_LABELS[season] || season}" רוצה להבין **איך ללבוש** את השילוב הבא בצורה הכי מחמיאה ומעוצבת (בלי הדמיה — אלא הוראות לבישה מדויקות):
+${itemsSummary}
+
+כתבי בעברית 5 סעיפים קצרים וברורים:
+1) איך להכניס את החולצה (תחוב מלא / French tuck / בחוץ) והאם ואיפה לשים חגורה.
+2) איך ללבוש את העליונית והשרוולים (פתוח/סגור/הפשלת שרוול) והצווארון.
+3) הסבר קצר על השילוב של הבד, הצבע והטקסטורה שנוצר כאן.
+4) איך לסדר את מכפלת המכנס עם הנעליים והגרביים.
+5) רעיון לתיק/תכשיט אחד שסוגר את ההופעה כמו בפינטרסט.`
+        }];
+
+        [outer, isDressMode ? dress : top, isDressMode ? null : bottom, shoe].filter(Boolean).forEach(it => {
+          const src = getItemPhoto(it);
+          if (src && src.includes(',')) {
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: src.split(',')[1] } });
+          }
+        });
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setStatus('שגיאת Gemini API: ' + (json.error?.message || res.status), true);
+          return;
+        }
+        const reply = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        if (!reply) {
+          setStatus('לא התקבלה תשובה מהמודל הפעם.', true);
+          return;
+        }
+        aiStylingCache.set(cacheKey, reply);
+        if (resultEl) {
+          resultEl.innerHTML = `<div class="whitespace-pre-line leading-relaxed text-[var(--foreground)]">${escapeHtml(reply)}</div>`;
+          resultEl.classList.remove('hidden');
+        }
+        setStatus('✓ מדריך הסטיילינג האישי מוכן!');
+      } catch (e) {
+        setStatus('שגיאה בקבלת הסבר AI: ' + e.message, true);
+      } finally {
+        aiStylingBusy = false;
+      }
+    }
+
     function renderOutfits(randomize = false) {
       const season = document.getElementById('season').value;
       const topSize = document.getElementById('topSize').value;
       const bottomSize = document.getElementById('bottomSize').value;
       const shoeSize = document.getElementById('shoeSize').value;
+      const isStylingMode = currentLook1.viewMode === 'styling';
+
+      const userPhotosCard = document.getElementById('user-photos-card');
+      if (userPhotosCard) userPhotosCard.classList.toggle('hidden', isStylingMode);
+
+      const activeDisplayKey = isStylingMode ? 'styling' : 'tryon';
+      document.querySelectorAll('.outfits-display-btn').forEach(btn => {
+        const active = btn.dataset.outfitsDisplay === activeDisplayKey;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
 
       const summaryEl = document.getElementById('outfit-summary');
       if (summaryEl) {
-        summaryEl.textContent = `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}`;
+        summaryEl.textContent = `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}${isStylingMode ? ' | מצב: שילוב והנחיות לבוש (ללא הדמיה)' : ''}`;
       }
 
       const tops = getSeasonCandidates('top', season);
@@ -2995,6 +3551,7 @@
 
       if (randomize) {
         aiTryOnStatus = '';
+        aiStylingStatus = '';
         look1PinnedAfterAdd = false;
         currentLook1.topId = pickRandomId(tops, currentLook1.topId);
         currentLook1.bottomId = pickRandomId(bottoms, currentLook1.bottomId);
@@ -3004,7 +3561,7 @@
 
         const selTop = findWardrobeItem(currentLook1.topId) || tops[0];
         const selOuter = findWardrobeItem(currentLook1.outerId) || outers[0];
-        currentLook1.showOuter = Boolean(season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop)));
+        currentLook1.showOuter = Boolean((isStylingMode && outers.length) || (season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop))));
       }
 
       const topIdx = getLook1SelectedIndex('top', tops);
@@ -3025,7 +3582,7 @@
         if (!look1PinnedAfterAdd) {
           const selTop = tops[topIdx];
           const selOuter = outers[outerIdx];
-          currentLook1.showOuter = Boolean(season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop)));
+          currentLook1.showOuter = Boolean((isStylingMode && outers.length) || (season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop))));
         }
       }
 
@@ -3054,11 +3611,11 @@
         };
       }
 
-      const topWardrobe = tops[topIdx] || { name: 'חולצת בסיס נקייה' };
-      const bottomWardrobe = bottoms[bottomIdx] || { name: 'מכנסיים מחמיאים' };
-      const outerWardrobe = outers[outerIdx] || { name: 'ז׳קט קל' };
-      const dressWardrobe = dresses[dressIdx] || { name: 'שמלה' };
-      const shoesWardrobe = shoes[shoesIdx] || { name: 'נעליים נוחות' };
+      const topWardrobe = tops[topIdx] || { name: 'חולצת בסיס נקייה', cat: 'top' };
+      const bottomWardrobe = bottoms[bottomIdx] || { name: 'מכנסיים מחמיאים', cat: 'bottom' };
+      const outerWardrobe = outers[outerIdx] || { name: 'ז׳קט קל', cat: 'outer' };
+      const dressWardrobe = dresses[dressIdx] || { name: 'שמלה', cat: 'dress' };
+      const shoesWardrobe = shoes[shoesIdx] || { name: 'נעליים נוחות', cat: 'shoes' };
 
       const isDressMode = currentLook1.mode === 'dress' && dresses.length > 0;
       const topPhoto = isDressMode ? null : getItemPhoto(topWardrobe);
@@ -3110,12 +3667,13 @@
       const userFocusX = Math.round((userPhoto?.zones?.top?.x || 0.5) * 100);
       const userFocusY = Math.round(clampVal((userPhoto?.zones?.top?.y || 0.38) * 75, 10, 80));
 
-      const look1TryOnHTML = userPhoto ? `
+      const look1TryOnHTML = (!isStylingMode && userPhoto) ? `
         <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="setLook1ViewMode('tryon')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${currentLook1.viewMode === 'tryon' ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">🪞 הלבשה עלייך</button>
               <button type="button" onclick="setLook1ViewMode('board')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${currentLook1.viewMode === 'board' ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">🎨 לוח לוק לצידך</button>
+              <button type="button" onclick="setLook1ViewMode('styling')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]">🧩 שילוב בלבד</button>
             </div>
             <button type="button" onclick="openCalibratorForLook()" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer">✏️ כוונון מיקום</button>
           </div>
@@ -3188,6 +3746,140 @@
         </div>
       ` : '';
 
+      let look1StylingHTML = '';
+      if (isStylingMode) {
+        const formatBoldText = (t) => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, '<strong class="text-[var(--foreground)]">$1</strong>');
+        const guide = buildHowToWearGuide({
+          top: topWardrobe,
+          bottom: bottomWardrobe,
+          outer: outerWardrobe,
+          dress: dressWardrobe,
+          shoes: shoesWardrobe,
+          isDressMode,
+          shape: state.shape,
+          season
+        });
+        const webExamples = buildWebLookExamples({
+          top: topWardrobe,
+          bottom: bottomWardrobe,
+          outer: outerWardrobe,
+          dress: dressWardrobe,
+          shoes: shoesWardrobe,
+          isDressMode,
+          guide
+        });
+        const stylingCacheKey = [isDressMode ? dressWardrobe.id : topWardrobe.id, isDressMode ? '' : bottomWardrobe.id, currentLook1.showOuter ? outerWardrobe.id : '', shoesWardrobe.id, state.shape, season].join('|');
+        const cachedAiStyling = aiStylingCache.get(stylingCacheKey);
+        normalizeInspirations();
+        const inspSample = (state.inspirations || []).find(i => i.tag === 'love' || i.tag === 'try');
+
+        const stylingPieceCard = (catLabel, item, imgSrc, isOuterSlot = false) => {
+          const disabledOuter = isOuterSlot && (!currentLook1.showOuter || !outers.length);
+          const attrs = inferItemAttributes(item);
+          return `
+            <div class="p-2.5 rounded-xl bg-[var(--card)] border ${disabledOuter ? 'border-dashed border-[var(--border)] opacity-60' : 'border-[var(--border)]'} flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-1 text-[11px]">
+                <span class="font-bold text-[var(--primary)]">${catLabel}</span>
+                ${isOuterSlot && outers.length ? `
+                  <button type="button" onclick="toggleLook1Layer('showOuter')" class="px-2 py-0.5 rounded-full border text-[10px] cursor-pointer ${currentLook1.showOuter ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'}">
+                    ${currentLook1.showOuter ? 'מופעל' : 'ללא עליונית'}
+                  </button>
+                ` : ''}
+              </div>
+              ${disabledOuter ? `
+                <div class="h-24 rounded-lg bg-[var(--background)] flex items-center justify-center text-[11px] text-[var(--muted-foreground)] text-center px-2">ללא עליונית (לחצי "ללא עליונית" להוספה)</div>
+              ` : `
+                ${imgSrc
+                  ? `<img src="${imgSrc}" onclick="openLightbox('${imgSrc}')" class="w-full h-24 object-contain rounded-lg bg-white/5 border border-[var(--border)]/60 cursor-zoom-in" title="לחצי להגדלה" />`
+                  : `<div class="h-24 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-xs text-[var(--muted-foreground)] text-center px-2">${escapeHtml(item.name)}</div>`
+                }
+                <div class="space-y-1">
+                  <div class="text-xs font-semibold leading-tight">${escapeHtml(item.name)}</div>
+                  <div class="flex flex-wrap items-center gap-1 text-[10px] text-[var(--muted-foreground)]">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${attrs.color.hex}"></span>
+                    <span>${escapeHtml(attrs.color.label)} · ${escapeHtml(attrs.fabric.label)} · ${escapeHtml(attrs.texture.label)}</span>
+                  </div>
+                </div>
+              `}
+            </div>
+          `;
+        };
+
+        look1StylingHTML = `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">🧩 שילוב והנחיות (ללא הדמיה)</span>
+                ${userPhoto ? `
+                  <button type="button" onclick="setLook1ViewMode('tryon')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">🪞 הלבשה עלייך</button>
+                  <button type="button" onclick="setLook1ViewMode('board')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">🎨 לוח לוק לצידך</button>
+                ` : `
+                  <button type="button" onclick="setLook1ViewMode('tryon')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">👤 עם הדמיה</button>
+                `}
+              </div>
+              <button type="button" onclick="autoMatchStylingCombo()" class="px-3 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] font-semibold hover:opacity-90 cursor-pointer">
+                ✨ התאם שילוב לפי בד, צבע וטקסטורה
+              </button>
+            </div>
+
+            <!-- 4-Piece Styling Combo Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${stylingPieceCard('🧥 עליונית', outerWardrobe, outerPhoto, true)}
+              ${isDressMode
+                ? stylingPieceCard('👗 שמלה', dressWardrobe, dressPhoto, false) + stylingPieceCard('👖 שכבת בסיס', { name: 'גרביונים / שכבה קלה', cat: 'bottom' }, null, false)
+                : stylingPieceCard('👕 חולצה', topWardrobe, topPhoto, false) + stylingPieceCard('👖 מכנסיים / חצאית', bottomWardrobe, bottomPhoto, false)
+              }
+              ${stylingPieceCard('👟 נעליים', shoesWardrobe, shoesPhoto, false)}
+            </div>
+
+            <!-- Detailed How-to-Wear Styling Guide -->
+            <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--primary)]/40 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs sm:text-sm font-bold text-[var(--primary)]">👗 איך ללבוש את הלוק הזה נכון</h4>
+                <button type="button" onclick="generateAiHowToWear()" class="px-3 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] text-[11px] font-semibold hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">
+                  🤖 העמק הסבר סטיילינג עם AI
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${guide.quickChips.map(ch => `<span class="px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[11px] font-semibold">${escapeHtml(ch)}</span>`).join('')}
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                ${guide.sections.map(sec => `
+                  <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+                    <div class="font-bold text-[var(--foreground)]">${sec.icon} ${escapeHtml(sec.title)}</div>
+                    <p class="text-[var(--muted-foreground)] leading-relaxed">${formatBoldText(sec.text)}</p>
+                  </div>
+                `).join('')}
+              </div>
+              <div id="ai-styling-guide-status" class="text-[11px] ${aiStylingStatus ? (aiStylingStatusIsError ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]') : 'hidden'}">${escapeHtml(aiStylingStatus)}</div>
+              <div id="ai-styling-guide-result" class="${cachedAiStyling ? '' : 'hidden'} p-2.5 rounded-xl bg-[var(--background)] border border-[var(--primary)]/40 text-xs">
+                ${cachedAiStyling ? `<div class="whitespace-pre-line leading-relaxed text-[var(--foreground)]">${escapeHtml(cachedAiStyling)}</div>` : ''}
+              </div>
+            </div>
+
+            <!-- Similar Web Look Examples -->
+            <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
+              <div class="font-bold text-xs">🌐 דוגמאות מהרשת ללוק דומה (כדי לראות איך ללבוש)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">חיפוש מותאם לסוג הבד, הצבע, הטקסטורה ואופן הלבישה: <span class="font-mono text-[10px]">${escapeHtml(webExamples.queryText)}</span></div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <a href="${escapeHtml(webExamples.pinterestUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">📌 Pinterest (לוקים דומים) ↗</a>
+                <a href="${escapeHtml(webExamples.googleImagesUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold">🖼️ Google Images (תמונות לבוש) ↗</a>
+                <a href="${escapeHtml(webExamples.howToStyleUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold">✨ דוגמאות תחוב + חגורה ↗</a>
+              </div>
+              ${inspSample ? `
+                <div class="pt-2 border-t border-[var(--border)] flex items-center gap-2.5 text-[11px]">
+                  <img src="${inspSample.img}" onclick="openLightbox('${inspSample.img}')" class="w-11 h-14 object-cover rounded-lg border border-[var(--primary)] cursor-zoom-in shrink-0" title="לחצי להגדלה" />
+                  <div>
+                    <div class="font-semibold text-[var(--primary)]">💖 דוגמה מלוח ההשראה שלך</div>
+                    <div class="text-[var(--muted-foreground)]">${escapeHtml(inspSample.note || 'תמונת השראה ששמרת — לחצי להגדלה כדי להשוות צללית ותחוב')}</div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
       const swapRow = (cat, label, items, activeIdx, fallbackName) => {
         const countBadge = items.length ? `(${activeIdx + 1}/${items.length})` : '(0)';
         return `
@@ -3219,13 +3911,20 @@
 
       const look1ItemsHTML = `
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span class="font-bold text-[var(--muted-foreground)]">החלפי פריט מהארון (Mix & Match):</span>
-            ${dresses.length > 0 ? `
-              <button type="button" onclick="toggleLook1Mode()" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] font-semibold cursor-pointer">
-                ${isDressMode ? '👕👖 חולצה ומכנסיים' : '👗 נסי שמלה'}
-              </button>
-            ` : ''}
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${!isStylingMode && !userPhoto ? `
+                <button type="button" onclick="setLook1ViewMode('styling')" class="px-2.5 py-0.5 rounded-full border border-[var(--primary)] text-[var(--primary)] bg-[var(--background)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] text-[11px] font-semibold cursor-pointer">
+                  🧩 שילוב בלבד + איך ללבוש
+                </button>
+              ` : ''}
+              ${dresses.length > 0 ? `
+                <button type="button" onclick="toggleLook1Mode()" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] font-semibold cursor-pointer">
+                  ${isDressMode ? '👕👖 חולצה ומכנסיים' : '👗 נסי שמלה'}
+                </button>
+              ` : ''}
+            </div>
           </div>
           <ul class="text-xs">
             ${isDressMode
@@ -3238,7 +3937,7 @@
         </div>
       `;
 
-      const look2TryOnHTML = (userPhoto && look2Layers.length) ? `
+      const look2TryOnHTML = (!isStylingMode && userPhoto && look2Layers.length) ? `
         <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
           <div class="text-xs font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (מהארון)</div>
           <canvas id="tryon-canvas-1" onclick="openCanvasLightbox('tryon-canvas-1')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--border)] shadow-sm cursor-zoom-in"></canvas>
@@ -3247,21 +3946,24 @@
 
       const outfits = [
         {
-          title: 'לוק 1: מהארון הקיים שלך',
-          badge: '100% מהארון',
-          preview: `
-            <div class="space-y-2">
-              ${renderSimpleMannequinBox(state.shape, Boolean(outers.length && (currentLook1.showOuter || season !== 'summer')), topPhoto, bottomPhoto, dressPhoto)}
-              ${look1TryOnHTML}
-            </div>
-          `,
+          title: isStylingMode ? 'לוק 1: שילוב מהארון והנחיות לבוש' : 'לוק 1: מהארון הקיים שלך',
+          badge: isStylingMode ? 'ללא הדמיה' : '100% מהארון',
+          spanClass: isStylingMode ? 'md:col-span-2' : '',
+          preview: isStylingMode
+            ? look1StylingHTML
+            : `
+              <div class="space-y-2">
+                ${renderSimpleMannequinBox(state.shape, Boolean(outers.length && (currentLook1.showOuter || season !== 'summer')), topPhoto, bottomPhoto, dressPhoto)}
+                ${look1TryOnHTML}
+              </div>
+            `,
           customBody: look1ItemsHTML,
           tip: SHAPE_TIPS[state.shape]
         },
         {
           title: 'לוק 2: שילוב ארון + פריט משלים',
           badge: 'שדרוג חכם',
-          preview: `
+          preview: isStylingMode ? '' : `
             <div class="space-y-2">
               ${renderSimpleMannequinBox(state.shape, season !== 'summer', null, look2BottomPhoto, null)}
               ${look2TryOnHTML}
@@ -3280,7 +3982,7 @@
         {
           title: 'לוק 3: לוק מלא מומלץ לקנייה',
           badge: 'השראה חדשה',
-          preview: renderSimpleMannequinBox(state.shape, season !== 'summer', null, null, null),
+          preview: isStylingMode ? '' : renderSimpleMannequinBox(state.shape, season !== 'summer', null, null, null),
           items: [
             `${buyTop.store}: ${buyTop.item} (${buyTop.price})`,
             `${buyBottom.store}: ${buyBottom.item} (מידה ${bottomSize}, ${buyBottom.price})`,
@@ -3292,8 +3994,10 @@
         }
       ];
 
-      document.getElementById('outfits-container').innerHTML = outfits.map(o => `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between space-y-3">
+      const containerEl = document.getElementById('outfits-container');
+      containerEl.className = isStylingMode ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'grid grid-cols-1 md:grid-cols-3 gap-4';
+      containerEl.innerHTML = outfits.map(o => `
+        <div class="${o.spanClass || ''} bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between space-y-3">
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-bold">${o.title}</h3>
@@ -3312,9 +4016,10 @@
       `).join('');
 
       lastTryOnLayers = { look1: look1Layers, look2: look2Layers };
-      redrawTryOnCanvases();
-
-      maybeAutoDetectActivePhoto();
+      if (!isStylingMode) {
+        redrawTryOnCanvases();
+        maybeAutoDetectActivePhoto();
+      }
     }
 
     function filterStore(store) {
