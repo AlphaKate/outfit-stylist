@@ -37,7 +37,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.4</span>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.5</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -154,32 +154,24 @@
         </div>
       </div>
 
-      <!-- Google Docs Personal Save / Sync -->
+      <!-- File Backup / Restore -->
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold">שמירה אישית ב-Google Docs</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">הנתונים נשמרים אוטומטית בדפדפן, וניתן לגבות/לשחזר אותם מתוך Google Doc אישי שלך.</p>
+            <h2 class="text-sm font-bold">גיבוי ושחזור קונפיגורציה ותמונות</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">הנתונים נשמרים אוטומטית בדפדפן. ניתן להוריד קובץ גיבוי אחד ל-Files / iCloud / Drive ולטעון אותו בכל מכשיר.</p>
           </div>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button type="button" onclick="copyForGoogleDocs()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
-              📋 העתק ל-Google Docs
+            <button type="button" onclick="downloadBackup()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              ⬇️ הורד קובץ גיבוי
             </button>
-            <a href="https://docs.google.com/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">
-              📄 פתח Google Docs ↗
-            </a>
-            <button type="button" onclick="toggleImportBox()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold cursor-pointer">
-              📥 ייבוא מ-Google Docs
-            </button>
+            <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold cursor-pointer">
+              ⬆️ טען קובץ גיבוי
+              <input type="file" accept=".json,application/json" onchange="uploadBackup(event)" class="hidden" />
+            </label>
           </div>
         </div>
-        <div id="gdocs-status" class="text-xs text-[var(--success)] hidden"></div>
-        <div id="gdocs-import-box" class="hidden space-y-2 pt-2 border-t border-[var(--border)]">
-          <textarea id="gdocs-import-text" rows="3" placeholder="הדבק/י כאן את הטקסט או ה-JSON מתוך ה-Google Doc שלך..." class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"></textarea>
-          <button type="button" onclick="importFromGoogleDocs()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-            שחזר נתונים
-          </button>
-        </div>
+        <div id="backup-status" class="text-xs text-[var(--success)] hidden"></div>
       </div>
 
       <!-- Style, Season & Occasion -->
@@ -440,6 +432,52 @@
         el.textContent = '✓ הנתונים הועתקו! פתחי Google Doc חדש והדביקי (Ctrl+V) לשמירה אישית.';
         el.classList.remove('hidden');
       });
+    }
+
+    function downloadBackup() {
+      saveProfile();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stylist-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      const el = document.getElementById('backup-status');
+      el.textContent = '✓ קובץ הגיבוי (stylist-backup.json) הורד בהצלחה!';
+      el.classList.remove('hidden');
+    }
+
+    function uploadBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...state, ...parsed };
+          if (state.height) document.getElementById('height').value = state.height;
+          if (state.topSize) document.getElementById('topSize').value = state.topSize;
+          if (state.bottomSize) document.getElementById('bottomSize').value = state.bottomSize;
+          if (state.shoeSize) document.getElementById('shoeSize').value = state.shoeSize;
+          if (state.bust) document.getElementById('bust').value = state.bust;
+          if (state.waist) document.getElementById('waist').value = state.waist;
+          if (state.hips) document.getElementById('hips').value = state.hips;
+          if (state.season) document.getElementById('season').value = state.season;
+          if (state.occasion) document.getElementById('occasion').value = state.occasion;
+          selectShape(state.shape);
+          renderStyles();
+          renderWardrobe();
+          saveProfile();
+          const el = document.getElementById('backup-status');
+          el.textContent = '✓ הקונפיגורציה, הארון והתמונות שוחזרו בהצלחה!';
+          el.classList.remove('hidden');
+        } catch {
+          alert('שגיאה בקריאת קובץ הגיבוי.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function toggleImportBox() {
