@@ -65,7 +65,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.9</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.0</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -287,6 +287,32 @@
             </button>
           </div>
         </form>
+      </div>
+
+      <!-- Smart Cart / Recent Purchase Analyzer -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">🛒 ניתוח סל רכישה / הזמנה אחרונה</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">הדביקי לינקים, טקסט מאישור הזמנה, או העלי צילום מסך של הסל — והאפליקציה תנתח ותוסיף את כל הפריטים לארון.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <textarea id="cart-input" rows="3" placeholder="הדביקי כאן לינקים מהסל או רשימת פריטים מאישור ההזמנה (כל פריט בשורה)..." class="w-full p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></textarea>
+          <div class="space-y-2">
+            <label class="flex flex-col gap-1 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] cursor-pointer">
+              <span class="font-semibold">📸 או העלי צילום מסך של סל הקניות</span>
+              <input id="cart-screenshot" type="file" accept="image/*" class="text-xs text-[var(--muted-foreground)]" />
+            </label>
+            <input id="gemini-key" type="password" placeholder="Gemini API Key (אופציונלי — לניתוח אוטומטי של צילום מסך)" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="cart-status" class="text-xs text-[var(--muted-foreground)]"></span>
+          <button type="button" onclick="analyzeCart()" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            ✨ נתח סל ועדכן ארון
+          </button>
+        </div>
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
@@ -750,6 +776,114 @@
       saveProfile();
       renderWardrobe();
       if (driveToken) syncToGoogleDrive();
+    }
+
+    function guessCategory(text) {
+      const t = text.toLowerCase();
+      if (/dress|שמלה|אוברול|jumpsuit/.test(t)) return 'dress';
+      if (/jean|pant|trouser|skirt|מכנס|ג׳ינס|ג'ינס|חצאית|טייץ/.test(t)) return 'bottom';
+      if (/jacket|coat|blazer|cardigan|ז׳קט|ז'קט|בלייזר|מעיל|קרדיגן/.test(t)) return 'outer';
+      if (/shoe|boot|sneaker|heel|sandal|נעל|מגף|סניקרס|סנדל/.test(t)) return 'shoes';
+      return 'top';
+    }
+
+    async function analyzeCart() {
+      const statusEl = document.getElementById('cart-status');
+      const rawText = document.getElementById('cart-input').value.trim();
+      const screenshotFile = document.getElementById('cart-screenshot').files[0];
+      const geminiKey = document.getElementById('gemini-key').value.trim() || localStorage.getItem('gemini_api_key');
+      if (geminiKey) localStorage.setItem('gemini_api_key', geminiKey);
+
+      let added = 0;
+
+      if (screenshotFile && geminiKey) {
+        statusEl.textContent = 'מנתח צילום מסך של הסל...';
+        try {
+          const dataUrl = await compressFile(screenshotFile);
+          const base64 = dataUrl.split(',')[1];
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: 'Extract all clothing items from this shopping cart screenshot. Return ONLY a JSON array of objects with "name" (in Hebrew or English) and "cat" (one of: top, bottom, dress, outer, shoes).' },
+                  { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+                ]
+              }]
+            })
+          });
+          const json = await res.json();
+          const txt = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const match = txt.match(/\[[\s\S]*\]/);
+          if (match) {
+            const items = JSON.parse(match[0]);
+            items.forEach(it => {
+              state.wardrobe.unshift({
+                id: Date.now() + Math.random(),
+                name: it.name || 'פריט מהסל',
+                cat: ['top', 'bottom', 'dress', 'outer', 'shoes'].includes(it.cat) ? it.cat : guessCategory(it.name || ''),
+                season: 'all',
+                imgStructure: dataUrl
+              });
+              added++;
+            });
+          }
+        } catch (e) {
+          statusEl.textContent = 'שגיאה בניתוח התמונה: ' + e.message;
+          return;
+        }
+      } else if (screenshotFile && !geminiKey) {
+        const dataUrl = await compressFile(screenshotFile);
+        state.wardrobe.unshift({
+          id: Date.now(),
+          name: 'פריט מצילום סל קניות',
+          cat: 'top',
+          season: 'all',
+          imgStructure: dataUrl
+        });
+        added++;
+      }
+
+      if (rawText) {
+        const lines = rawText.split(/\n+/).map(l => l.trim()).filter(Boolean);
+        for (const line of lines) {
+          let name = line;
+          let url = null;
+          if (/^https?:\/\//i.test(line)) {
+            url = line;
+            try {
+              const u = new URL(line);
+              const host = u.hostname.replace('www.', '').replace('il.', '');
+              const slug = u.pathname.split('/').filter(Boolean).pop() || '';
+              const cleanSlug = decodeURIComponent(slug).replace(/[-_]+/g, ' ').replace(/\.\w+$/, '').slice(0, 40);
+              name = cleanSlug ? `${cleanSlug} (${host})` : `פריט מ-${host}`;
+            } catch {
+              name = 'פריט מרכישה אחרונה';
+            }
+          }
+          state.wardrobe.unshift({
+            id: Date.now() + Math.random(),
+            name,
+            url,
+            cat: guessCategory(name),
+            season: 'all'
+          });
+          added++;
+        }
+      }
+
+      if (added === 0) {
+        statusEl.textContent = 'הדביקי לינקים/טקסט מהסל או העלי צילום מסך כדי לנתח.';
+        return;
+      }
+
+      document.getElementById('cart-input').value = '';
+      document.getElementById('cart-screenshot').value = '';
+      saveProfile();
+      renderWardrobe();
+      if (driveToken) syncToGoogleDrive();
+      statusEl.textContent = `✓ נוספו ${added} פריטים לארון! ניתן להשלים תמונות חסרות בכל פריט.`;
     }
 
     function removeWardrobeItem(id) {
