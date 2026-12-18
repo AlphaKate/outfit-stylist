@@ -44,6 +44,11 @@
       --success: #4ade80;
       --error: #f87171;
     }
+    .touch-none-el {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
@@ -83,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.2</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.3</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -411,12 +416,77 @@
             <h2 class="text-sm font-bold">📸 התמונות שלי להדמיה (הלבשת הדמות)</h2>
             <p class="text-xs text-[var(--muted-foreground)]">העלי תמונה אחת או יותר של מבנה הגוף שלך — ונלביש עליה את השילובים בנוסף להדמיה הפשוטה.</p>
           </div>
-          <label class="px-3.5 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
-            + העלי תמונות גוף
-            <input type="file" accept="image/*" multiple onchange="uploadUserPhotos(event)" class="hidden" />
-          </label>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="px-3.5 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              + העלי תמונות גוף
+              <input type="file" accept="image/*" multiple onchange="uploadUserPhotos(event)" class="hidden" />
+            </label>
+            <button type="button" id="btn-auto-detect-body" onclick="detectBodyZonesForPhoto(state.selectedUserPhotoIdx || 0, false)" class="px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold disabled:opacity-40 cursor-pointer">
+              🎯 זהה גוף אוטומטית
+            </button>
+            <button type="button" id="btn-open-calibrator" onclick="toggleBodyCalibrator()" class="px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold disabled:opacity-40 cursor-pointer">
+              ✏️ התאם מיקום ידנית
+            </button>
+          </div>
         </div>
         <div id="user-photos-strip" class="flex flex-wrap items-center gap-2"></div>
+        <div id="user-photo-status" class="text-xs text-[var(--muted-foreground)] hidden"></div>
+
+        <!-- Interactive Body-Zone Calibrator -->
+        <div id="body-calibrator" class="hidden pt-3 border-t border-[var(--border)] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold">כוונון אזורי גוף על התמונה (גררי את המסגרת או כווני בסליידרים)</div>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button type="button" data-cal-zone="top" onclick="selectCalZone('top')" class="cal-zone-btn px-3 py-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">👕 חולצה/טופ</button>
+              <button type="button" data-cal-zone="bottom" onclick="selectCalZone('bottom')" class="cal-zone-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] cursor-pointer">👖 מכנסיים/חצאית</button>
+              <button type="button" data-cal-zone="outer" onclick="selectCalZone('outer')" class="cal-zone-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] cursor-pointer">🧥 עליונית</button>
+              <button type="button" data-cal-zone="dress" onclick="selectCalZone('dress')" class="cal-zone-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] cursor-pointer">👗 שמלה</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div id="cal-stage" class="w-full max-w-[260px] mx-auto relative rounded-xl overflow-hidden border border-[var(--border)] bg-[var(--background)] touch-none-el">
+              <img id="cal-photo" src="" alt="תמונת גוף לכיול" class="w-full block pointer-events-none select-none" />
+              <div id="cal-box" class="absolute border-2 border-dashed border-[var(--primary)] bg-[var(--primary)]/20 rounded-lg cursor-move touch-none-el flex items-center justify-center overflow-hidden shadow">
+                <img id="cal-preview-garment" src="" alt="" class="hidden w-full h-full object-contain opacity-65 pointer-events-none" />
+                <span id="cal-box-label" class="relative z-10 px-1.5 py-0.5 rounded bg-black/65 text-white text-xs font-bold pointer-events-none">חולצה</span>
+              </div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <label class="space-y-1 block">
+                  <span class="text-[var(--muted-foreground)]">↔️ ימינה / שמאלה (<span id="cal-x-val">50</span>%)</span>
+                  <input id="cal-x" type="range" min="5" max="95" value="50" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                </label>
+                <label class="space-y-1 block">
+                  <span class="text-[var(--muted-foreground)]">↕️ למעלה / למטה (<span id="cal-y-val">38</span>%)</span>
+                  <input id="cal-y" type="range" min="5" max="95" value="38" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                </label>
+                <label class="space-y-1 block">
+                  <span class="text-[var(--muted-foreground)]">📏 רוחב (<span id="cal-w-val">42</span>%)</span>
+                  <input id="cal-w" type="range" min="12" max="90" value="42" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                </label>
+                <label class="space-y-1 block">
+                  <span class="text-[var(--muted-foreground)]">📐 גובה (<span id="cal-h-val">28</span>%)</span>
+                  <input id="cal-h" type="range" min="12" max="90" value="28" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                </label>
+                <label class="col-span-2 space-y-1 block">
+                  <span class="text-[var(--muted-foreground)]">🔄 הטיה (<span id="cal-rot-val">0</span>°)</span>
+                  <input id="cal-rot" type="range" min="-25" max="25" value="0" oninput="onCalSliderChange()" class="w-full accent-[var(--primary)]" />
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="saveAndCloseCalibrator()" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+                  ✓ שמור וסגור
+                </button>
+                <button type="button" onclick="resetCalibratorZone()" class="px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold cursor-pointer">
+                  ↺ איפוס ברירת מחדל
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
@@ -529,7 +599,10 @@
       if (!state.wardrobe || state.wardrobe.length === 0) {
         state.wardrobe = [...DEFAULT_WARDROBE];
       }
+      normalizeAllUserPhotos();
     }
+
+    let quotaWarnedThisSession = false;
 
     function saveProfile() {
       state.season = document.getElementById('season').value;
@@ -541,7 +614,15 @@
       state.bust = document.getElementById('bust').value;
       state.waist = document.getElementById('waist').value;
       state.hips = document.getElementById('hips').value;
-      try { localStorage.setItem('stylist_state_v1', JSON.stringify(state)); } catch {}
+      try {
+        localStorage.setItem('stylist_state_v1', JSON.stringify(state));
+      } catch (err) {
+        console.warn('saveProfile error:', err);
+        if (!quotaWarnedThisSession && err && (err.name === 'QuotaExceededError' || (err.name && err.name.includes('Quota')) || err.code === 22)) {
+          quotaWarnedThisSession = true;
+          alert('נפח השמירה המקומי בדפדפן התמלא מהתמונות. מומלץ להוריד קובץ גיבוי (JSON) בלשונית הראשונה או למחוק פריטים/תמונות שאינם בשימוש.');
+        }
+      }
     }
 
     function calculateBodyShape() {
@@ -616,9 +697,11 @@
           if (state.hips) document.getElementById('hips').value = state.hips;
           if (state.season) document.getElementById('season').value = state.season;
           if (state.occasion) document.getElementById('occasion').value = state.occasion;
+          normalizeAllUserPhotos();
           selectShape(state.shape);
           renderStyles();
           renderWardrobe();
+          renderUserPhotos();
           saveProfile();
           const el = document.getElementById('backup-status');
           el.textContent = '✓ הקונפיגורציה, הארון והתמונות שוחזרו בהצלחה!';
@@ -680,7 +763,7 @@
         btn.classList.toggle('bg-[var(--card)]', !active);
         btn.classList.toggle('text-[var(--muted-foreground)]', !active);
       });
-      if (tabId === 'outfits') generateOutfits();
+      if (tabId === 'outfits') renderOutfits(!currentOutfitsCache);
       if (tabId === 'shopping') renderShopping();
     }
 
@@ -715,20 +798,20 @@
       });
     }
 
-    function compressFile(file) {
+    function compressFile(file, maxDim = 540, quality = 0.78) {
       return new Promise((resolve) => {
         if (!file) return resolve(null);
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const max = 360;
+            const max = maxDim;
             const scale = Math.min(1, max / Math.max(img.width, img.height));
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
             canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
+            resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.src = e.target.result;
         };
@@ -748,6 +831,7 @@
       const item = state.wardrobe.find(i => i.id === id);
       if (item) {
         item[field] = dataUrl;
+        currentOutfitsCache = null;
         saveProfile();
         renderWardrobe();
         if (driveToken) syncToGoogleDrive();
@@ -761,6 +845,7 @@
       const item = state.wardrobe.find(i => i.id === id);
       if (item) {
         item.extraImages = [...(item.extraImages || []), ...compressed.filter(Boolean)];
+        currentOutfitsCache = null;
         saveProfile();
         renderWardrobe();
         if (driveToken) syncToGoogleDrive();
@@ -783,6 +868,7 @@
             if (item && dataUrl) {
               if (!item.imgStructure) item.imgStructure = dataUrl;
               else item.extraImages = [...(item.extraImages || []), dataUrl];
+              currentOutfitsCache = null;
               saveProfile();
               renderWardrobe();
               if (driveToken) syncToGoogleDrive();
@@ -919,6 +1005,7 @@
       document.getElementById('img-texture').value = '';
       document.getElementById('img-structure').value = '';
       document.getElementById('img-extra').value = '';
+      currentOutfitsCache = null;
       saveProfile();
       renderWardrobe();
       if (driveToken) syncToGoogleDrive();
@@ -975,7 +1062,7 @@
       }
     }
 
-    function cropImageFromBox(dataUrl, box) {
+    function cropImageFromBox(dataUrl, box, maxOutDim = 480) {
       return new Promise((resolve) => {
         if (!Array.isArray(box) || box.length !== 4) return resolve(null);
         const img = new Image();
@@ -985,10 +1072,13 @@
           const sy = Math.round(ymin * img.height);
           const sw = Math.max(20, Math.round((xmax - xmin) * img.width));
           const sh = Math.max(20, Math.round((ymax - ymin) * img.height));
+          const scale = Math.min(1, maxOutDim / Math.max(sw, sh));
+          const outW = Math.max(20, Math.round(sw * scale));
+          const outH = Math.max(20, Math.round(sh * scale));
           const canvas = document.createElement('canvas');
-          canvas.width = sw;
-          canvas.height = sh;
-          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          canvas.width = outW;
+          canvas.height = outH;
+          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
           resolve(canvas.toDataURL('image/jpeg', 0.85));
         };
         img.src = dataUrl;
@@ -1005,17 +1095,18 @@
       let added = 0;
 
       if (screenshotFile && geminiKey) {
-        statusEl.textContent = 'מנתח צילום מסך של הסל וחותך תמונות...';
+        statusEl.textContent = 'מנתח צילום מסך של הסל וחותך תמונות איכותיות...';
         try {
-          const dataUrl = await compressFile(screenshotFile);
-          const base64 = dataUrl.split(',')[1];
+          const highResUrl = await compressFile(screenshotFile, 1600, 0.88);
+          const fallbackUrl = await compressFile(screenshotFile, 540, 0.78);
+          const base64 = highResUrl.split(',')[1];
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{
                 parts: [
-                  { text: 'Extract all clothing items from this shopping cart screenshot. Return ONLY a JSON array of objects with "name" (in Hebrew or English), "cat" (one of: top, bottom, dress, outer, shoes), and "box" ([ymin, xmin, ymax, xmax] 0-1000 bounding box of that item\'s thumbnail image).' },
+                  { text: 'Extract all clothing items from this shopping cart screenshot. Return ONLY a JSON array of objects with "name" (in Hebrew or English), "cat" (one of: top, bottom, dress, outer, shoes), and "box" ([ymin, xmin, ymax, xmax] 0-1000 tight bounding box of ONLY the product thumbnail image, excluding text and prices).' },
                   { inline_data: { mime_type: 'image/jpeg', data: base64 } }
                 ]
               }]
@@ -1034,13 +1125,13 @@
           }
           const items = JSON.parse(match[0]);
           for (const it of items) {
-            const cropped = await cropImageFromBox(dataUrl, it.box);
+            const cropped = await cropImageFromBox(highResUrl, it.box, 480);
             state.wardrobe.unshift({
               id: Date.now() + Math.random(),
               name: it.name || 'פריט מהסל',
               cat: ['top', 'bottom', 'dress', 'outer', 'shoes'].includes(it.cat) ? it.cat : guessCategory(it.name || ''),
               season: 'all',
-              imgStructure: cropped || dataUrl
+              imgStructure: cropped || fallbackUrl
             });
             added++;
           }
@@ -1095,6 +1186,7 @@
 
       document.getElementById('cart-input').value = '';
       document.getElementById('cart-screenshot').value = '';
+      currentOutfitsCache = null;
       saveProfile();
       renderWardrobe();
       if (driveToken) syncToGoogleDrive();
@@ -1103,57 +1195,801 @@
 
     function removeWardrobeItem(id) {
       state.wardrobe = state.wardrobe.filter(i => i.id !== id);
+      currentOutfitsCache = null;
       saveProfile();
       renderWardrobe();
+    }
+
+    const DEFAULT_BODY_ZONES = {
+      top:    { x: 0.50, y: 0.38, w: 0.42, h: 0.28, rot: 0 },
+      bottom: { x: 0.50, y: 0.68, w: 0.40, h: 0.36, rot: 0 },
+      outer:  { x: 0.50, y: 0.40, w: 0.48, h: 0.34, rot: 0 },
+      dress:  { x: 0.50, y: 0.53, w: 0.44, h: 0.56, rot: 0 }
+    };
+
+    function clampVal(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function cloneDefaultZones() {
+      return {
+        top: { ...DEFAULT_BODY_ZONES.top },
+        bottom: { ...DEFAULT_BODY_ZONES.bottom },
+        outer: { ...DEFAULT_BODY_ZONES.outer },
+        dress: { ...DEFAULT_BODY_ZONES.dress }
+      };
+    }
+
+    function normalizeUserPhoto(entry) {
+      if (!entry) return null;
+      if (typeof entry === 'string') {
+        return { src: entry, detected: false, zones: cloneDefaultZones() };
+      }
+      if (typeof entry === 'object' && typeof entry.src === 'string') {
+        const zones = cloneDefaultZones();
+        if (entry.zones && typeof entry.zones === 'object') {
+          ['top', 'bottom', 'outer', 'dress'].forEach(k => {
+            const z = entry.zones[k];
+            if (z && typeof z === 'object') {
+              zones[k] = {
+                x: clampVal(Number(z.x) || DEFAULT_BODY_ZONES[k].x, 0.05, 0.95),
+                y: clampVal(Number(z.y) || DEFAULT_BODY_ZONES[k].y, 0.05, 0.95),
+                w: clampVal(Number(z.w) || DEFAULT_BODY_ZONES[k].w, 0.12, 0.95),
+                h: clampVal(Number(z.h) || DEFAULT_BODY_ZONES[k].h, 0.12, 0.95),
+                rot: clampVal(Number(z.rot) || 0, -25, 25)
+              };
+            }
+          });
+        }
+        return { src: entry.src, detected: Boolean(entry.detected), zones };
+      }
+      return null;
+    }
+
+    function normalizeAllUserPhotos() {
+      state.userPhotos = (state.userPhotos || []).map(normalizeUserPhoto).filter(Boolean);
+      if ((state.selectedUserPhotoIdx || 0) >= state.userPhotos.length) {
+        state.selectedUserPhotoIdx = Math.max(0, state.userPhotos.length - 1);
+      }
+    }
+
+    function getActiveUserPhoto() {
+      normalizeAllUserPhotos();
+      return state.userPhotos[state.selectedUserPhotoIdx || 0] || null;
+    }
+
+    const autoDetectAttempted = new Set();
+
+    function setUserPhotoStatus(msg, isError = false) {
+      const el = document.getElementById('user-photo-status');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden', 'text-[var(--error)]', 'text-[var(--success)]', 'text-[var(--muted-foreground)]');
+      el.classList.add(isError ? 'text-[var(--error)]' : 'text-[var(--success)]');
+    }
+
+    async function detectBodyZonesForPhoto(idx, silent = false) {
+      normalizeAllUserPhotos();
+      const photo = state.userPhotos[idx];
+      if (!photo) {
+        if (!silent) setUserPhotoStatus('יש להעלות תמונת גוף קודם.', true);
+        return;
+      }
+      const key = (photo.src || '').slice(0, 80) + '_' + (photo.src || '').length;
+      autoDetectAttempted.add(key);
+
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) {
+        if (!silent) {
+          setUserPhotoStatus('לזיהוי אוטומטי יש להזין Gemini API Key (בלשונית הארון), או להשתמש ב־"✏️ התאם מיקום ידנית".', true);
+        }
+        return;
+      }
+
+      if (!silent) setUserPhotoStatus('מזהה את מיקום הגוף והפרופורציות בתמונה...');
+      const base64 = photo.src.includes(',') ? photo.src.split(',')[1] : photo.src;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: 'Locate the person in this photo for virtual clothing try-on. Return ONLY a JSON object with bounding boxes in [ymin, xmin, ymax, xmax] (0-1000 normalized coordinates) and optional "rot" (body tilt degrees -20 to 20): {"top":[ymin,xmin,ymax,xmax],"bottom":[ymin,xmin,ymax,xmax],"outer":[ymin,xmin,ymax,xmax],"dress":[ymin,xmin,ymax,xmax],"rot":0}. "top" covers shoulders/collarbone to waist matching torso width; "bottom" covers waist/hips to ankles or bottom of visible legs; "outer" is slightly wider than top down to hips; "dress" covers shoulders to mid-calf/bottom of frame. Be exact even if the person is standing off-center or partially cropped.' },
+                { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+              ]
+            }]
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          if (!silent) setUserPhotoStatus('שגיאת Gemini API: ' + (json.error?.message || res.status) + ' (אפשר לכוון ידנית)', true);
+          return;
+        }
+        const txt = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (!match) {
+          if (!silent) setUserPhotoStatus('לא הצלחנו לזהות גבולות אוטומטית — לחצי על "✏️ התאם מיקום ידנית".', true);
+          return;
+        }
+        const parsed = JSON.parse(match[0]);
+        const rot = clampVal(Number(parsed.rot) || 0, -25, 25);
+        ['top', 'bottom', 'outer', 'dress'].forEach(k => {
+          const box = parsed[k];
+          if (Array.isArray(box) && box.length === 4) {
+            const [ymin, xmin, ymax, xmax] = box.map(Number);
+            photo.zones[k] = {
+              x: clampVal((xmin + xmax) / 2000, 0.05, 0.95),
+              y: clampVal((ymin + ymax) / 2000, 0.05, 0.95),
+              w: clampVal((xmax - xmin) / 1000, 0.12, 0.95),
+              h: clampVal((ymax - ymin) / 1000, 0.12, 0.95),
+              rot
+            };
+          }
+        });
+        photo.detected = true;
+        saveProfile();
+        renderUserPhotos();
+        if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+        if (typeof renderOutfits === 'function') renderOutfits(false);
+        setUserPhotoStatus('✓ מיקום הגוף זוהה אוטומטית ונשמר!');
+        if (driveToken) syncToGoogleDrive();
+      } catch (e) {
+        if (!silent) setUserPhotoStatus('שגיאה בזיהוי גוף: ' + e.message + ' — ניתן לכוון ידנית.', true);
+      }
+    }
+
+    function maybeAutoDetectActivePhoto() {
+      const photo = getActiveUserPhoto();
+      if (!photo || photo.detected) return;
+      const key = (photo.src || '').slice(0, 80) + '_' + (photo.src || '').length;
+      if (autoDetectAttempted.has(key)) return;
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) return;
+      detectBodyZonesForPhoto(state.selectedUserPhotoIdx || 0, true);
     }
 
     async function uploadUserPhotos(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      const compressed = await Promise.all(files.map(compressFile));
-      state.userPhotos = [...(state.userPhotos || []), ...compressed.filter(Boolean)];
-      if (state.selectedUserPhotoIdx == null) state.selectedUserPhotoIdx = 0;
+      const compressed = await Promise.all(files.map(f => compressFile(f, 760, 0.82)));
+      normalizeAllUserPhotos();
+      const newEntries = compressed.filter(Boolean).map(src => ({
+        src,
+        detected: false,
+        zones: cloneDefaultZones()
+      }));
+      if (!newEntries.length) return;
+      state.userPhotos = [...(state.userPhotos || []), ...newEntries];
+      state.selectedUserPhotoIdx = state.userPhotos.length - 1;
       saveProfile();
       renderUserPhotos();
-      generateOutfits();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+      if (typeof renderOutfits === 'function') renderOutfits(false);
       e.target.value = '';
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (geminiKey) {
+        detectBodyZonesForPhoto(state.selectedUserPhotoIdx, true);
+      } else {
+        setUserPhotoStatus('התמונה נוספה! לחצי על "✏️ התאם מיקום ידנית" כדי לדייק את הלבשת הבגדים עלייך.');
+      }
     }
 
     function selectUserPhoto(idx) {
       state.selectedUserPhotoIdx = idx;
       saveProfile();
       renderUserPhotos();
-      generateOutfits();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+      if (typeof renderOutfits === 'function') renderOutfits(false);
+      maybeAutoDetectActivePhoto();
     }
 
     function removeUserPhoto(idx) {
+      normalizeAllUserPhotos();
       state.userPhotos = (state.userPhotos || []).filter((_, i) => i !== idx);
       if ((state.selectedUserPhotoIdx || 0) >= state.userPhotos.length) {
         state.selectedUserPhotoIdx = Math.max(0, state.userPhotos.length - 1);
       }
       saveProfile();
       renderUserPhotos();
-      generateOutfits();
+      if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+      if (typeof renderOutfits === 'function') renderOutfits(false);
     }
 
     function renderUserPhotos() {
       const strip = document.getElementById('user-photos-strip');
       if (!strip) return;
+      normalizeAllUserPhotos();
       const photos = state.userPhotos || [];
+      const btnDetect = document.getElementById('btn-auto-detect-body');
+      const btnCal = document.getElementById('btn-open-calibrator');
+      if (btnDetect) btnDetect.disabled = photos.length === 0;
+      if (btnCal) btnCal.disabled = photos.length === 0;
+
       if (photos.length === 0) {
         strip.innerHTML = '<span class="text-xs text-[var(--muted-foreground)]">עדיין לא הועלו תמונות גוף אישיות.</span>';
         return;
       }
       const activeIdx = state.selectedUserPhotoIdx || 0;
-      strip.innerHTML = photos.map((src, idx) => `
+      strip.innerHTML = photos.map((p, idx) => `
         <div class="relative group">
-          <img src="${src}" onclick="selectUserPhoto(${idx})" class="w-14 h-20 object-cover rounded-xl border-2 cursor-pointer transition ${idx === activeIdx ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/30' : 'border-[var(--border)] opacity-75 hover:opacity-100'}" title="בחרי להדמיה" />
+          <img src="${p.src}" onclick="selectUserPhoto(${idx})" class="w-16 h-24 object-cover rounded-xl border-2 cursor-pointer transition ${idx === activeIdx ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/30' : 'border-[var(--border)] opacity-75 hover:opacity-100'}" title="בחרי להדמיה" />
+          ${p.detected ? '<span class="absolute bottom-1 left-1 right-1 text-center text-[9px] px-1 py-0.5 rounded bg-black/70 text-white">✓ מכויל</span>' : ''}
           <button type="button" onclick="removeUserPhoto(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--error)] text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
         </div>
       `).join('');
     }
 
-    function renderMannequinPreview(shape, hasOuter, topImg, bottomImg) {
+    let activeCalZone = 'top';
+    const CAL_ZONE_LABELS = { top: 'חולצה', bottom: 'מכנסיים', outer: 'עליונית', dress: 'שמלה' };
+    let calDragState = null;
+    let calRenderTimer = null;
+
+    function toggleBodyCalibrator(forceState) {
+      const panel = document.getElementById('body-calibrator');
+      if (!panel) return;
+      const photo = getActiveUserPhoto();
+      if (!photo) {
+        setUserPhotoStatus('יש להעלות תמונת גוף לפני פתיחת הכיול.', true);
+        return;
+      }
+      const shouldShow = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        syncCalibratorUI();
+      }
+    }
+
+    function openCalibratorForLook() {
+      toggleBodyCalibrator(true);
+      const panel = document.getElementById('body-calibrator');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function selectCalZone(zoneKey) {
+      activeCalZone = zoneKey;
+      document.querySelectorAll('.cal-zone-btn').forEach(btn => {
+        const active = btn.dataset.calZone === zoneKey;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      syncCalibratorUI();
+    }
+
+    function syncCalibratorUI() {
+      const panel = document.getElementById('body-calibrator');
+      const photo = getActiveUserPhoto();
+      if (!panel) return;
+      if (!photo) {
+        panel.classList.add('hidden');
+        return;
+      }
+      const z = photo.zones[activeCalZone] || DEFAULT_BODY_ZONES[activeCalZone];
+      const calPhotoEl = document.getElementById('cal-photo');
+      if (calPhotoEl && calPhotoEl.src !== photo.src) calPhotoEl.src = photo.src;
+
+      const boxEl = document.getElementById('cal-box');
+      if (boxEl) {
+        boxEl.style.left = (z.x * 100) + '%';
+        boxEl.style.top = (z.y * 100) + '%';
+        boxEl.style.width = (z.w * 100) + '%';
+        boxEl.style.height = (z.h * 100) + '%';
+        boxEl.style.transform = `translate(-50%, -50%) rotate(${z.rot || 0}deg)`;
+      }
+      const labelEl = document.getElementById('cal-box-label');
+      if (labelEl) labelEl.textContent = CAL_ZONE_LABELS[activeCalZone] || activeCalZone;
+
+      const previewImg = document.getElementById('cal-preview-garment');
+      if (previewImg) {
+        const sampleItem = state.wardrobe.find(i => i.cat === activeCalZone && (i.imgStructure || i.imgWhiteBalance || i.imgTexture));
+        const sampleSrc = sampleItem ? (sampleItem.imgStructure || sampleItem.imgWhiteBalance || sampleItem.imgTexture) : null;
+        if (sampleSrc) {
+          previewImg.src = sampleSrc;
+          previewImg.classList.remove('hidden');
+        } else {
+          previewImg.classList.add('hidden');
+        }
+      }
+
+      const xPct = Math.round(z.x * 100);
+      const yPct = Math.round(z.y * 100);
+      const wPct = Math.round(z.w * 100);
+      const hPct = Math.round(z.h * 100);
+      const rotDeg = Math.round(z.rot || 0);
+
+      document.getElementById('cal-x').value = xPct;
+      document.getElementById('cal-y').value = yPct;
+      document.getElementById('cal-w').value = wPct;
+      document.getElementById('cal-h').value = hPct;
+      document.getElementById('cal-rot').value = rotDeg;
+
+      document.getElementById('cal-x-val').textContent = xPct;
+      document.getElementById('cal-y-val').textContent = yPct;
+      document.getElementById('cal-w-val').textContent = wPct;
+      document.getElementById('cal-h-val').textContent = hPct;
+      document.getElementById('cal-rot-val').textContent = rotDeg;
+    }
+
+    function scheduleCalRender() {
+      clearTimeout(calRenderTimer);
+      calRenderTimer = setTimeout(() => {
+        if (document.getElementById('tryon-canvas-0') && typeof redrawTryOnCanvases === 'function') {
+          redrawTryOnCanvases();
+        } else if (typeof renderOutfits === 'function') {
+          renderOutfits(false);
+        }
+      }, 60);
+    }
+
+    function onCalSliderChange() {
+      const photo = getActiveUserPhoto();
+      if (!photo) return;
+      photo.zones[activeCalZone] = {
+        x: clampVal(Number(document.getElementById('cal-x').value) / 100, 0.05, 0.95),
+        y: clampVal(Number(document.getElementById('cal-y').value) / 100, 0.05, 0.95),
+        w: clampVal(Number(document.getElementById('cal-w').value) / 100, 0.12, 0.95),
+        h: clampVal(Number(document.getElementById('cal-h').value) / 100, 0.12, 0.95),
+        rot: clampVal(Number(document.getElementById('cal-rot').value), -25, 25)
+      };
+      photo.detected = true;
+      saveProfile();
+      syncCalibratorUI();
+      scheduleCalRender();
+    }
+
+    function resetCalibratorZone() {
+      const photo = getActiveUserPhoto();
+      if (!photo) return;
+      photo.zones[activeCalZone] = { ...DEFAULT_BODY_ZONES[activeCalZone] };
+      saveProfile();
+      syncCalibratorUI();
+      if (typeof renderOutfits === 'function') renderOutfits(false);
+    }
+
+    function saveAndCloseCalibrator() {
+      const photo = getActiveUserPhoto();
+      if (photo) photo.detected = true;
+      saveProfile();
+      renderUserPhotos();
+      toggleBodyCalibrator(false);
+      if (typeof renderOutfits === 'function') renderOutfits(false);
+      setUserPhotoStatus('✓ מיקום הגוף נשמר בהצלחה!');
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function initCalibratorDrag() {
+      const box = document.getElementById('cal-box');
+      const stage = document.getElementById('cal-stage');
+      if (!box || !stage) return;
+
+      box.addEventListener('pointerdown', (e) => {
+        const photo = getActiveUserPhoto();
+        if (!photo) return;
+        e.preventDefault();
+        box.setPointerCapture(e.pointerId);
+        const rect = stage.getBoundingClientRect();
+        const z = photo.zones[activeCalZone] || DEFAULT_BODY_ZONES[activeCalZone];
+        calDragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          origX: z.x,
+          origY: z.y,
+          rectW: Math.max(1, rect.width),
+          rectH: Math.max(1, rect.height)
+        };
+      });
+
+      box.addEventListener('pointermove', (e) => {
+        if (!calDragState || e.pointerId !== calDragState.pointerId) return;
+        const photo = getActiveUserPhoto();
+        if (!photo) return;
+        e.preventDefault();
+        const dx = (e.clientX - calDragState.startX) / calDragState.rectW;
+        const dy = (e.clientY - calDragState.startY) / calDragState.rectH;
+        const z = photo.zones[activeCalZone];
+        z.x = clampVal(calDragState.origX + dx, 0.05, 0.95);
+        z.y = clampVal(calDragState.origY + dy, 0.05, 0.95);
+        photo.detected = true;
+        syncCalibratorUI();
+        scheduleCalRender();
+      });
+
+      const endDrag = (e) => {
+        if (!calDragState || e.pointerId !== calDragState.pointerId) return;
+        calDragState = null;
+        try { box.releasePointerCapture(e.pointerId); } catch {}
+        saveProfile();
+        renderUserPhotos();
+        if (typeof renderOutfits === 'function') renderOutfits(false);
+      };
+
+      box.addEventListener('pointerup', endDrag);
+      box.addEventListener('pointercancel', endDrag);
+    }
+
+    const garmentCanvasCache = new Map();
+    const tryOnRenderSeqMap = new Map();
+
+    function loadImgEl(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    async function prepareGarmentCanvas(src, cat, removeBg = true) {
+      const cacheKey = `${src.slice(0, 80)}_${src.length}_${cat}_${removeBg ? '1' : '0'}`;
+      if (garmentCanvasCache.has(cacheKey)) {
+        return garmentCanvasCache.get(cacheKey);
+      }
+
+      const img = await loadImgEl(src);
+      let w = Math.max(1, img.naturalWidth || img.width);
+      let h = Math.max(1, img.naturalHeight || img.height);
+
+      let c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      let ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      if (removeBg && w > 8 && h > 8) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const origData = new Uint8ClampedArray(data);
+
+        const getPx = (px, py) => {
+          const idx = (py * w + px) * 4;
+          return [data[idx], data[idx + 1], data[idx + 2]];
+        };
+        const rgbDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+        const corners = [getPx(0, 0), getPx(w - 1, 0), getPx(0, h - 1), getPx(w - 1, h - 1)];
+        const midEdges = [
+          getPx(Math.floor(w / 2), 0),
+          getPx(0, Math.floor(h / 2)),
+          getPx(w - 1, Math.floor(h / 2))
+        ];
+
+        const seeds = [];
+        for (const p of [...corners, ...midEdges]) {
+          const bright = (p[0] + p[1] + p[2]) / 3;
+          const sat = Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]);
+          if (bright > 175 && sat < 42) seeds.push(p);
+        }
+
+        // Check if at least 3 of 4 corners agree on a uniform studio backdrop
+        for (let i = 0; i < corners.length; i++) {
+          const matches = corners.filter(other => rgbDist(corners[i], other) < 32);
+          if (matches.length >= 3) {
+            const avg = [
+              Math.round(matches.reduce((s, m) => s + m[0], 0) / matches.length),
+              Math.round(matches.reduce((s, m) => s + m[1], 0) / matches.length),
+              Math.round(matches.reduce((s, m) => s + m[2], 0) / matches.length)
+            ];
+            seeds.push(avg);
+            break;
+          }
+        }
+
+        if (seeds.length > 0) {
+          const minSeedDist = (pixelIdx) => {
+            const off = pixelIdx * 4;
+            const r = data[off], g = data[off + 1], b = data[off + 2];
+            let best = 999;
+            for (let s = 0; s < seeds.length; s++) {
+              const dr = r - seeds[s][0];
+              const dg = g - seeds[s][1];
+              const db = b - seeds[s][2];
+              const d = Math.sqrt(dr * dr + dg * dg + db * db);
+              if (d < best) best = d;
+            }
+            return best;
+          };
+
+          const tol = 38;
+          const featherBand = 26;
+          const visited = new Uint8Array(w * h);
+          const queue = new Int32Array(w * h);
+          let head = 0, tail = 0, clearedCount = 0;
+
+          const trySeedBorder = (bx, by) => {
+            const pIdx = by * w + bx;
+            if (visited[pIdx]) return;
+            if (minSeedDist(pIdx) < tol) {
+              visited[pIdx] = 1;
+              queue[tail++] = pIdx;
+            }
+          };
+
+          for (let x = 0; x < w; x++) {
+            trySeedBorder(x, 0);
+            trySeedBorder(x, h - 1);
+          }
+          for (let y = 0; y < h; y++) {
+            trySeedBorder(0, y);
+            trySeedBorder(w - 1, y);
+          }
+
+          while (head < tail) {
+            const cur = queue[head++];
+            data[cur * 4 + 3] = 0;
+            clearedCount++;
+
+            const cx = cur % w;
+            const cy = (cur - cx) / w;
+            const neighbors = [];
+            if (cx > 0) neighbors.push(cur - 1);
+            if (cx < w - 1) neighbors.push(cur + 1);
+            if (cy > 0) neighbors.push(cur - w);
+            if (cy < h - 1) neighbors.push(cur + w);
+
+            for (let n = 0; n < neighbors.length; n++) {
+              const nb = neighbors[n];
+              if (visited[nb]) continue;
+              const d = minSeedDist(nb);
+              if (d < tol) {
+                visited[nb] = 1;
+                queue[tail++] = nb;
+              } else if (d < tol + featherBand) {
+                visited[nb] = 2;
+                const factor = (d - tol) / featherBand;
+                data[nb * 4 + 3] = Math.round(data[nb * 4 + 3] * factor);
+              }
+            }
+          }
+
+          if (clearedCount > w * h * 0.68) {
+            data.set(origData);
+          } else {
+            ctx.putImageData(imgData, 0, 0);
+
+            // Compute tight bounding box of non-transparent pixels
+            let minX = w, minY = h, maxX = -1, maxY = -1;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] > 20) {
+                  if (x < minX) minX = x;
+                  if (y < minY) minY = y;
+                  if (x > maxX) maxX = x;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX > minX && maxY > minY) {
+              minX = Math.max(0, minX - 2);
+              minY = Math.max(0, minY - 2);
+              maxX = Math.min(w - 1, maxX + 2);
+              maxY = Math.min(h - 1, maxY + 2);
+              const cropW = maxX - minX + 1;
+              const cropH = maxY - minY + 1;
+              if (cropW >= w * 0.25 && cropH >= h * 0.25 && (cropW < w || cropH < h)) {
+                const croppedCanvas = document.createElement('canvas');
+                croppedCanvas.width = cropW;
+                croppedCanvas.height = cropH;
+                croppedCanvas.getContext('2d').drawImage(c, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+                c = croppedCanvas;
+                ctx = c.getContext('2d');
+                w = cropW;
+                h = cropH;
+              }
+            }
+          }
+        }
+      }
+
+      // Soft garment silhouette feather mask (compatible with all iOS Safari versions)
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = w;
+      maskCanvas.height = h;
+      const mctx = maskCanvas.getContext('2d');
+
+      const hGrad = mctx.createLinearGradient(0, 0, w, 0);
+      hGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      hGrad.addColorStop(0.08, 'rgba(255,255,255,1)');
+      hGrad.addColorStop(0.92, 'rgba(255,255,255,1)');
+      hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      mctx.fillStyle = hGrad;
+      mctx.fillRect(0, 0, w, h);
+
+      mctx.globalCompositeOperation = 'destination-in';
+      const vGrad = mctx.createLinearGradient(0, 0, 0, h);
+      vGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      vGrad.addColorStop(0.08, 'rgba(255,255,255,1)');
+      vGrad.addColorStop(0.94, 'rgba(255,255,255,1)');
+      vGrad.addColorStop(1, 'rgba(255,255,255,0)');
+      mctx.fillStyle = vGrad;
+      mctx.fillRect(0, 0, w, h);
+
+      if (cat === 'top' || cat === 'outer' || cat === 'dress') {
+        mctx.globalCompositeOperation = 'destination-out';
+        // Center-top neckline dip (~9% height) so cropped necklines don't cover user's chin
+        mctx.save();
+        mctx.translate(w * 0.5, 0);
+        mctx.scale(1, 0.52);
+        const nr = Math.max(10, w * 0.22);
+        const nGrad = mctx.createRadialGradient(0, 0, 0, 0, 0, nr);
+        nGrad.addColorStop(0, 'rgba(0,0,0,0.95)');
+        nGrad.addColorStop(0.6, 'rgba(0,0,0,0.45)');
+        nGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        mctx.fillStyle = nGrad;
+        mctx.beginPath();
+        mctx.arc(0, 0, nr, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.restore();
+
+        // Gentle shoulder corner tapers
+        const sr = Math.max(10, w * 0.16);
+        [[0, 0], [w, 0]].forEach(([sx, sy]) => {
+          const sGrad = mctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+          sGrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+          sGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          mctx.fillStyle = sGrad;
+          mctx.beginPath();
+          mctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          mctx.fill();
+        });
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(maskCanvas, 0, 0);
+      ctx.restore();
+
+      garmentCanvasCache.set(cacheKey, c);
+      return c;
+    }
+
+    function sampleRegionBrightness(ctx, rx, ry, rw, rh) {
+      try {
+        const cw = ctx.canvas.width;
+        const ch = ctx.canvas.height;
+        const x = clampVal(Math.round(rx), 0, cw - 1);
+        const y = clampVal(Math.round(ry), 0, ch - 1);
+        const w = clampVal(Math.round(rw), 1, cw - x);
+        const h = clampVal(Math.round(rh), 1, ch - y);
+        const data = ctx.getImageData(x, y, w, h).data;
+        let sum = 0, count = 0;
+        for (let i = 0; i < data.length; i += 16) {
+          sum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+          count++;
+        }
+        return count ? sum / count : 0.5;
+      } catch {
+        return 0.5;
+      }
+    }
+
+    async function renderTryOnCanvas(canvasId, userPhotoObj, layerList, options = {}) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !userPhotoObj || !userPhotoObj.src) return;
+
+      const seq = (tryOnRenderSeqMap.get(canvasId) || 0) + 1;
+      tryOnRenderSeqMap.set(canvasId, seq);
+
+      let userImg;
+      try {
+        userImg = await loadImgEl(userPhotoObj.src);
+      } catch {
+        return;
+      }
+      if (tryOnRenderSeqMap.get(canvasId) !== seq) return;
+
+      const cw = 480;
+      const ratio = (userImg.naturalHeight || userImg.height) / Math.max(1, userImg.naturalWidth || userImg.width);
+      const ch = clampVal(Math.round(cw * ratio), 300, 840);
+      canvas.width = cw;
+      canvas.height = ch;
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(userImg, 0, 0, cw, ch);
+
+      const topZone = userPhotoObj.zones?.top || DEFAULT_BODY_ZONES.top;
+      const lum = sampleRegionBrightness(
+        ctx,
+        (topZone.x - topZone.w / 2) * cw,
+        (topZone.y - topZone.h / 2) * ch,
+        topZone.w * cw,
+        topZone.h * ch
+      );
+      const lightFactor = clampVal(0.88 + (lum - 0.5) * 0.44, 0.86, 1.16);
+
+      const removeBg = options.removeBg !== false;
+      const opacity = options.opacity != null ? options.opacity : 0.94;
+      const showLayers = options.showLayers || { top: true, bottom: true, outer: true, dress: true };
+      const order = { dress: 0, bottom: 1, top: 2, outer: 3 };
+
+      const activeLayers = (layerList || [])
+        .filter(l => l && l.src && showLayers[l.cat] !== false)
+        .sort((a, b) => (order[a.cat] ?? 9) - (order[b.cat] ?? 9));
+
+      const prepared = await Promise.all(
+        activeLayers.map(async (l) => ({
+          cat: l.cat,
+          gCanvas: await prepareGarmentCanvas(l.src, l.cat, removeBg).catch(() => null)
+        }))
+      );
+      if (tryOnRenderSeqMap.get(canvasId) !== seq) return;
+
+      for (const item of prepared) {
+        if (!item.gCanvas) continue;
+        const zone = userPhotoObj.zones?.[item.cat] || DEFAULT_BODY_ZONES[item.cat] || DEFAULT_BODY_ZONES.top;
+        const zw = zone.w * cw;
+        const zh = zone.h * ch;
+        const fitScale = Math.min(zw / Math.max(1, item.gCanvas.width), zh / Math.max(1, item.gCanvas.height));
+        const fitW = item.gCanvas.width * fitScale;
+        const fitH = item.gCanvas.height * fitScale;
+        const drawW = clampVal(fitW * 0.35 + zw * 0.65, fitW * 0.85, zw * 1.05);
+        const drawH = clampVal(fitH * 0.35 + zh * 0.65, fitH * 0.85, zh * 1.05);
+
+        ctx.save();
+        ctx.translate(zone.x * cw, zone.y * ch);
+        ctx.rotate(((zone.rot || 0) * Math.PI) / 180);
+        ctx.globalAlpha = opacity;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+        try {
+          ctx.filter = `brightness(${lightFactor.toFixed(2)})`;
+        } catch {}
+        ctx.drawImage(item.gCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
+    }
+
+    function openCanvasLightbox(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      openLightbox(canvas.toDataURL('image/jpeg', 0.92));
+    }
+
+    function getItemPhoto(item) {
+      if (!item) return null;
+      return item.imgStructure || item.imgWhiteBalance || item.imgTexture || (item.extraImages && item.extraImages[0]) || null;
+    }
+
+    function getSeasonCandidates(cat, season) {
+      const seasonal = state.wardrobe.filter(i =>
+        i.cat === cat &&
+        (i.season === 'all' || i.season === season || (season !== 'summer' && season !== 'winter' && i.season === 'transition'))
+      );
+      const list = seasonal.length ? seasonal : state.wardrobe.filter(i => i.cat === cat);
+      return [...list].sort((a, b) => (getItemPhoto(b) ? 1 : 0) - (getItemPhoto(a) ? 1 : 0));
+    }
+
+    let currentLook1 = {
+      mode: 'separates',
+      topIdx: 0,
+      bottomIdx: 0,
+      outerIdx: 0,
+      dressIdx: 0,
+      shoesIdx: 0,
+      showTop: true,
+      showBottom: true,
+      showOuter: false,
+      showDress: true,
+      removeBg: true,
+      opacity: 94
+    };
+    let currentOutfitsCache = null;
+    let lastTryOnLayers = { look1: [], look2: [] };
+
+    function renderSimpleMannequinBox(shape, hasOuter, topImg, bottomImg, dressImg) {
       const widths = {
         hourglass: { sh: 44, w: 24, h: 44 },
         pear: { sh: 34, w: 28, h: 48 },
@@ -1165,89 +2001,280 @@
       const cx = 50;
       const topPath = `M${cx - widths.sh/2},24 L${cx + widths.sh/2},24 L${cx + widths.w/2},58 L${cx - widths.w/2},58 Z`;
       const bottomPath = `M${cx - widths.w/2},60 L${cx + widths.w/2},60 L${cx + widths.h/2},108 L${cx + 4},108 L${cx},78 L${cx - 4},108 L${cx - widths.h/2},108 Z`;
-
-      const photos = state.userPhotos || [];
-      const userPhoto = photos[state.selectedUserPhotoIdx || 0];
+      const dressPath = `M${cx - widths.sh/2},24 L${cx + widths.sh/2},24 L${cx + widths.w/2},58 L${cx + widths.h/2 + 4},104 L${cx - widths.h/2 - 4},104 L${cx - widths.w/2},58 Z`;
 
       return `
-        <div class="space-y-2">
-          <div class="flex items-center justify-center gap-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-            <svg viewBox="0 0 100 120" class="w-20 h-24 shrink-0">
-              <circle cx="50" cy="12" r="7" fill="currentColor" class="text-[var(--muted-foreground)] opacity-40" />
-              <path d="${topPath}" fill="var(--primary)" opacity="0.85" />
-              ${hasOuter ? `<path d="M${cx - widths.sh/2 - 3},23 L${cx + widths.sh/2 + 3},23 L${cx + widths.w/2 + 3},62 L${cx - widths.w/2 - 3},62 Z" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-dasharray="3 2" opacity="0.6" />` : ''}
-              <path d="${bottomPath}" fill="var(--secondary)" opacity="0.85" />
-            </svg>
-            <div class="flex flex-col gap-1.5 text-[11px] text-[var(--muted-foreground)]">
-              <div class="font-semibold text-[var(--foreground)]">הדמיה פשוטה</div>
+        <div class="flex items-center justify-center gap-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <svg viewBox="0 0 100 120" class="w-20 h-24 shrink-0">
+            <circle cx="50" cy="12" r="7" fill="currentColor" class="text-[var(--muted-foreground)] opacity-40" />
+            ${dressImg
+              ? `<path d="${dressPath}" fill="var(--primary)" opacity="0.85" />`
+              : `<path d="${topPath}" fill="var(--primary)" opacity="0.85" /><path d="${bottomPath}" fill="var(--secondary)" opacity="0.85" />`
+            }
+            ${hasOuter ? `<path d="M${cx - widths.sh/2 - 3},23 L${cx + widths.sh/2 + 3},23 L${cx + widths.w/2 + 3},62 L${cx - widths.w/2 - 3},62 Z" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-dasharray="3 2" opacity="0.6" />` : ''}
+          </svg>
+          <div class="flex flex-col gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+            <div class="font-semibold text-[var(--foreground)]">הדמיה פשוטה</div>
+            <div class="flex flex-wrap gap-1">
+              ${dressImg ? `<img src="${dressImg}" onclick="openLightbox('${dressImg}')" class="w-10 h-10 object-cover rounded border border-[var(--border)] cursor-zoom-in" title="שמלה מהארון" />` : ''}
               ${topImg ? `<img src="${topImg}" onclick="openLightbox('${topImg}')" class="w-10 h-10 object-cover rounded border border-[var(--border)] cursor-zoom-in" title="טופ מהארון" />` : ''}
               ${bottomImg ? `<img src="${bottomImg}" onclick="openLightbox('${bottomImg}')" class="w-10 h-10 object-cover rounded border border-[var(--border)] cursor-zoom-in" title="תחתון מהארון" />` : ''}
             </div>
           </div>
-          ${userPhoto ? `
-          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
-            <div class="text-[11px] font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (הדמות שלך)</div>
-            <div class="relative w-32 h-48 mx-auto rounded-xl overflow-hidden border border-[var(--border)]">
-              <img src="${userPhoto}" class="w-full h-full object-cover" />
-              ${topImg ? `<img src="${topImg}" class="absolute top-[22%] left-1/2 -translate-x-1/2 w-[62%] h-[28%] object-cover rounded-lg opacity-85 shadow-md border border-white/40" />` : ''}
-              ${bottomImg ? `<img src="${bottomImg}" class="absolute top-[50%] left-1/2 -translate-x-1/2 w-[60%] h-[36%] object-cover rounded-lg opacity-85 shadow-md border border-white/40" />` : ''}
-            </div>
-          </div>
-          ` : ''}
         </div>
       `;
     }
 
-    function generateOutfits() {
+    function cycleLook1Item(cat, delta) {
+      const season = document.getElementById('season').value;
+      const list = getSeasonCandidates(cat, season);
+      if (!list.length) return;
+      const key = cat + 'Idx';
+      currentLook1[key] = ((currentLook1[key] || 0) + delta + list.length) % list.length;
+      if (cat === 'outer') currentLook1.showOuter = true;
+      renderOutfits(false);
+    }
+
+    function toggleLook1Mode() {
+      currentLook1.mode = currentLook1.mode === 'dress' ? 'separates' : 'dress';
+      renderOutfits(false);
+    }
+
+    function toggleLook1Layer(layerKey) {
+      currentLook1[layerKey] = !currentLook1[layerKey];
+      renderOutfits(false);
+    }
+
+    function setLook1BgRemoval(checked) {
+      currentLook1.removeBg = Boolean(checked);
+      renderOutfits(false);
+    }
+
+    function redrawTryOnCanvases() {
+      const userPhoto = getActiveUserPhoto();
+      if (!userPhoto) return;
+      if (lastTryOnLayers.look1.length) {
+        renderTryOnCanvas('tryon-canvas-0', userPhoto, lastTryOnLayers.look1, {
+          removeBg: currentLook1.removeBg,
+          opacity: currentLook1.opacity / 100,
+          showLayers: {
+            top: currentLook1.showTop,
+            bottom: currentLook1.showBottom,
+            outer: currentLook1.showOuter,
+            dress: currentLook1.showDress
+          }
+        });
+      } else {
+        renderTryOnCanvas('tryon-canvas-0', userPhoto, [], {});
+      }
+      if (lastTryOnLayers.look2.length) {
+        renderTryOnCanvas('tryon-canvas-1', userPhoto, lastTryOnLayers.look2, {
+          removeBg: currentLook1.removeBg,
+          opacity: currentLook1.opacity / 100
+        });
+      }
+    }
+
+    function setLook1Opacity(val) {
+      currentLook1.opacity = clampVal(Number(val), 40, 100);
+      const labelEl = document.getElementById('look1-opacity-val');
+      if (labelEl) labelEl.textContent = currentLook1.opacity + '%';
+      redrawTryOnCanvases();
+    }
+
+    function generateOutfits(randomize = true) {
+      renderOutfits(randomize);
+    }
+
+    function renderOutfits(randomize = false) {
       const season = document.getElementById('season').value;
       const topSize = document.getElementById('topSize').value;
       const bottomSize = document.getElementById('bottomSize').value;
       const shoeSize = document.getElementById('shoeSize').value;
 
-      document.getElementById('outfit-summary').textContent =
-        `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}`;
+      const summaryEl = document.getElementById('outfit-summary');
+      if (summaryEl) {
+        summaryEl.textContent = `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}`;
+      }
 
-      const byCat = (cat) => state.wardrobe.filter(i => i.cat === cat && (i.season === 'all' || i.season === season || (season !== 'summer' && season !== 'winter' && i.season === 'transition')));
-      const pickItem = (arr, fallback) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : { name: fallback };
+      const tops = getSeasonCandidates('top', season);
+      const bottoms = getSeasonCandidates('bottom', season);
+      const outers = getSeasonCandidates('outer', season);
+      const dresses = getSeasonCandidates('dress', season);
+      const shoes = getSeasonCandidates('shoes', season);
 
-      const topWardrobe = pickItem(byCat('top'), 'חולצת בסיס נקייה');
-      const bottomWardrobe = pickItem(byCat('bottom'), 'מכנסיים מחמיאים');
-      const outerWardrobe = pickItem(byCat('outer'), 'ז׳קט קל');
-      const shoesWardrobe = pickItem(byCat('shoes'), 'נעליים נוחות');
-
-      const shopMatches = STORE_CATALOG.filter(p => p.shapes.includes(state.shape) && (p.season.includes('all') || p.season.includes(season)));
-      const shopPick = (cat) => {
-        const list = shopMatches.filter(p => p.cat === cat);
-        const item = list.length ? list[Math.floor(Math.random() * list.length)] : STORE_CATALOG[0];
-        return item;
+      const pickIdx = (list, prevIdx, isInitial) => {
+        if (list.length <= 1) return 0;
+        if (isInitial) return 0;
+        const photoCount = list.filter(i => getItemPhoto(i) !== null).length;
+        const pool = photoCount > 1 ? photoCount : list.length;
+        let next = Math.floor(Math.random() * pool);
+        if (next === prevIdx && pool > 1) next = (next + 1) % pool;
+        return next;
       };
 
-      const buyOuter = shopPick('outer');
-      const buyTop = shopPick('top');
-      const buyBottom = shopPick('bottom');
+      const isInitial = !currentOutfitsCache;
+      if (randomize || isInitial) {
+        currentLook1.topIdx = pickIdx(tops, currentLook1.topIdx, isInitial);
+        currentLook1.bottomIdx = pickIdx(bottoms, currentLook1.bottomIdx, isInitial);
+        currentLook1.outerIdx = pickIdx(outers, currentLook1.outerIdx, isInitial);
+        currentLook1.dressIdx = pickIdx(dresses, currentLook1.dressIdx, isInitial);
+        currentLook1.shoesIdx = pickIdx(shoes, currentLook1.shoesIdx, isInitial);
+
+        const selTop = tops[currentLook1.topIdx];
+        const selOuter = outers[currentLook1.outerIdx];
+        currentLook1.showOuter = Boolean(selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop)));
+
+        const shopMatches = STORE_CATALOG.filter(p => p.shapes.includes(state.shape) && (p.season.includes('all') || p.season.includes(season)));
+        const shopPick = (cat) => {
+          const list = shopMatches.filter(p => p.cat === cat);
+          return list.length ? list[Math.floor(Math.random() * list.length)] : STORE_CATALOG[0];
+        };
+
+        currentOutfitsCache = {
+          buyOuter: shopPick('outer'),
+          buyTop: shopPick('top'),
+          buyBottom: shopPick('bottom'),
+          look2Bottom: bottoms[Math.floor(Math.random() * Math.max(1, bottoms.length))] || { name: 'ג׳ינס אהוב מהארון' },
+          look2Shoes: shoes[Math.floor(Math.random() * Math.max(1, shoes.length))] || { name: 'סניקרס / מגפונים' }
+        };
+      }
+
+      if (tops.length) currentLook1.topIdx = currentLook1.topIdx % tops.length;
+      if (bottoms.length) currentLook1.bottomIdx = currentLook1.bottomIdx % bottoms.length;
+      if (outers.length) currentLook1.outerIdx = currentLook1.outerIdx % outers.length;
+      if (dresses.length) currentLook1.dressIdx = currentLook1.dressIdx % dresses.length;
+      if (shoes.length) currentLook1.shoesIdx = currentLook1.shoesIdx % shoes.length;
+
+      const topWardrobe = tops[currentLook1.topIdx] || { name: 'חולצת בסיס נקייה' };
+      const bottomWardrobe = bottoms[currentLook1.bottomIdx] || { name: 'מכנסיים מחמיאים' };
+      const outerWardrobe = outers[currentLook1.outerIdx] || { name: 'ז׳קט קל' };
+      const dressWardrobe = dresses[currentLook1.dressIdx] || { name: 'שמלה' };
+      const shoesWardrobe = shoes[currentLook1.shoesIdx] || { name: 'נעליים נוחות' };
+
+      const isDressMode = currentLook1.mode === 'dress' && dresses.length > 0;
+      const topPhoto = isDressMode ? null : getItemPhoto(topWardrobe);
+      const bottomPhoto = isDressMode ? null : getItemPhoto(bottomWardrobe);
+      const dressPhoto = isDressMode ? getItemPhoto(dressWardrobe) : null;
+      const outerPhoto = season !== 'summer' ? getItemPhoto(outerWardrobe) : null;
+
+      const look1Layers = [
+        dressPhoto ? { cat: 'dress', src: dressPhoto } : null,
+        bottomPhoto ? { cat: 'bottom', src: bottomPhoto } : null,
+        topPhoto ? { cat: 'top', src: topPhoto } : null,
+        outerPhoto ? { cat: 'outer', src: outerPhoto } : null
+      ].filter(Boolean);
+
+      const userPhoto = getActiveUserPhoto();
+      const { buyOuter, buyTop, buyBottom, look2Bottom, look2Shoes } = currentOutfitsCache;
+      const look2BottomPhoto = getItemPhoto(look2Bottom);
+      const look2Layers = look2BottomPhoto ? [{ cat: 'bottom', src: look2BottomPhoto }] : [];
+
+      const togglePill = (key, label, hasImg) => {
+        if (!hasImg) return '';
+        const on = currentLook1[key];
+        return `<button type="button" onclick="toggleLook1Layer('${key}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${on ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]'}">${label}</button>`;
+      };
+
+      const look1TryOnHTML = userPhoto ? `
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (הדמות שלך)</span>
+            <button type="button" onclick="openCalibratorForLook()" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer">✏️ כוונון מיקום</button>
+          </div>
+          <canvas id="tryon-canvas-0" onclick="openCanvasLightbox('tryon-canvas-0')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--border)] shadow-sm cursor-zoom-in"></canvas>
+          <div class="text-[11px] text-center text-[var(--muted-foreground)]">לחצי על התמונה להגדלה</div>
+          ${look1Layers.length ? `
+            <div class="flex flex-wrap justify-center gap-1.5">
+              ${togglePill('showDress', '👗 שמלה', dressPhoto)}
+              ${togglePill('showTop', '👕 טופ', topPhoto)}
+              ${togglePill('showBottom', '👖 תחתון', bottomPhoto)}
+              ${togglePill('showOuter', '🧥 עליונית', outerPhoto)}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" ${currentLook1.removeBg ? 'checked' : ''} onchange="setLook1BgRemoval(this.checked)" class="accent-[var(--primary)]" />
+                <span>הסרת רקע</span>
+              </label>
+              <label class="flex items-center gap-1.5">
+                <span>שקיפות (<span id="look1-opacity-val">${currentLook1.opacity}%</span>)</span>
+                <input type="range" min="40" max="100" value="${currentLook1.opacity}" oninput="setLook1Opacity(this.value)" class="w-16 accent-[var(--primary)]" />
+              </label>
+            </div>
+          ` : '<div class="text-[11px] text-center text-[var(--muted-foreground)]">לפריטים שנבחרו אין עדיין תמונות בארון — הוסיפי תמונות כדי לראות הדמיה.</div>'}
+        </div>
+      ` : '';
+
+      const swapRow = (cat, label, item, listLen) => `
+        <li class="flex items-center justify-between gap-2 py-1 border-b border-[var(--border)]/60 last:border-b-0">
+          <div class="min-w-0">
+            <span class="text-[var(--primary)] font-semibold">${label}:</span>
+            <span class="break-words">${item.name}</span>
+          </div>
+          ${listLen > 1 ? `
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="cycleLook1Item('${cat}', -1)" title="פריט קודם" class="w-6 h-6 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] flex items-center justify-center cursor-pointer">◀</button>
+              <button type="button" onclick="cycleLook1Item('${cat}', 1)" title="פריט הבא" class="w-6 h-6 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] flex items-center justify-center cursor-pointer">▶</button>
+            </div>
+          ` : ''}
+        </li>
+      `;
+
+      const look1ItemsHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-[var(--muted-foreground)]">החלפי פריט מהארון (Mix & Match):</span>
+            ${dresses.length > 0 ? `
+              <button type="button" onclick="toggleLook1Mode()" class="px-2.5 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-[11px] font-semibold cursor-pointer">
+                ${isDressMode ? '👕👖 חולצה ומכנסיים' : '👗 נסי שמלה'}
+              </button>
+            ` : ''}
+          </div>
+          <ul class="text-xs">
+            ${isDressMode
+              ? swapRow('dress', 'שמלה', dressWardrobe, dresses.length)
+              : swapRow('top', 'חולצה', topWardrobe, tops.length) + swapRow('bottom', 'חלק תחתון', bottomWardrobe, bottoms.length)
+            }
+            ${season !== 'summer' ? swapRow('outer', 'עליונית', outerWardrobe, outers.length) : ''}
+            ${swapRow('shoes', 'נעליים', shoesWardrobe, shoes.length)}
+          </ul>
+        </div>
+      `;
+
+      const look2TryOnHTML = (userPhoto && look2Layers.length) ? `
+        <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+          <div class="text-xs font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (מהארון)</div>
+          <canvas id="tryon-canvas-1" onclick="openCanvasLightbox('tryon-canvas-1')" class="w-full max-w-[260px] mx-auto block rounded-2xl border border-[var(--border)] shadow-sm cursor-zoom-in"></canvas>
+        </div>
+      ` : '';
 
       const outfits = [
         {
           title: 'לוק 1: מהארון הקיים שלך',
           badge: '100% מהארון',
-          preview: renderMannequinPreview(state.shape, season !== 'summer', topWardrobe.imgStructure || topWardrobe.imgWhiteBalance, bottomWardrobe.imgStructure || bottomWardrobe.imgWhiteBalance),
-          items: [
-            `חולצה: ${topWardrobe.name}`,
-            `חלק תחתון: ${bottomWardrobe.name}`,
-            season !== 'summer' ? `עליונית: ${outerWardrobe.name}` : null,
-            `נעליים: ${shoesWardrobe.name}`
-          ].filter(Boolean),
+          preview: `
+            <div class="space-y-2">
+              ${renderSimpleMannequinBox(state.shape, season !== 'summer', topPhoto, bottomPhoto, dressPhoto)}
+              ${look1TryOnHTML}
+            </div>
+          `,
+          customBody: look1ItemsHTML,
           tip: SHAPE_TIPS[state.shape]
         },
         {
           title: 'לוק 2: שילוב ארון + פריט משלים',
           badge: 'שדרוג חכם',
-          preview: renderMannequinPreview(state.shape, season !== 'summer', null, bottomWardrobe.imgStructure || bottomWardrobe.imgWhiteBalance),
+          preview: `
+            <div class="space-y-2">
+              ${renderSimpleMannequinBox(state.shape, season !== 'summer', null, look2BottomPhoto, null)}
+              ${look2TryOnHTML}
+            </div>
+          `,
           items: [
-            `מהארון: ${bottomWardrobe.name}`,
+            `מהארון: ${look2Bottom.name}`,
             `לרכישה (${buyTop.store}): ${buyTop.item} (מידה ${topSize})`,
             season !== 'summer' ? `עליונית (${buyOuter.store}): ${buyOuter.item}` : null,
-            `מהארון: ${shoesWardrobe.name}`
+            `מהארון: ${look2Shoes.name}`
           ].filter(Boolean),
           tip: `השילוב מאזן את מבנה הגוף ומתאים לסגנון שבחרת.`,
           link: buyTop.url,
@@ -1256,7 +2283,7 @@
         {
           title: 'לוק 3: לוק מלא מומלץ לקנייה',
           badge: 'השראה חדשה',
-          preview: renderMannequinPreview(state.shape, season !== 'summer', null, null),
+          preview: renderSimpleMannequinBox(state.shape, season !== 'summer', null, null, null),
           items: [
             `${buyTop.store}: ${buyTop.item} (${buyTop.price})`,
             `${buyBottom.store}: ${buyBottom.item} (מידה ${bottomSize}, ${buyBottom.price})`,
@@ -1276,14 +2303,21 @@
               <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${o.badge}</span>
             </div>
             ${o.preview}
-            <ul class="space-y-1.5 text-xs">
-              ${o.items.map(it => `<li class="flex items-start gap-1.5"><span class="text-[var(--primary)]">•</span><span>${it}</span></li>`).join('')}
-            </ul>
+            ${o.customBody ? o.customBody : `
+              <ul class="space-y-1.5 text-xs">
+                ${o.items.map(it => `<li class="flex items-start gap-1.5"><span class="text-[var(--primary)]">•</span><span>${it}</span></li>`).join('')}
+              </ul>
+            `}
             <p class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]">${o.tip}</p>
           </div>
           ${o.link ? `<a href="${o.link}" target="_blank" rel="noopener" class="block text-center text-xs font-semibold py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">${o.linkText} ↗</a>` : ''}
         </div>
       `).join('');
+
+      lastTryOnLayers = { look1: look1Layers, look2: look2Layers };
+      redrawTryOnCanvases();
+
+      maybeAutoDetectActivePhoto();
     }
 
     function filterStore(store) {
@@ -1438,10 +2472,12 @@
           if (fileRes.ok) {
             const remoteState = await fileRes.json();
             state = { ...state, ...remoteState };
+            normalizeAllUserPhotos();
             saveProfile();
             selectShape(state.shape);
             renderStyles();
             renderWardrobe();
+            renderUserPhotos();
           }
         } else {
           await syncToGoogleDrive();
@@ -1549,6 +2585,7 @@
     document.getElementById('occasion').value = state.occasion;
     renderWardrobe();
     renderUserPhotos();
+    initCalibratorDrag();
     autoInitSession();
   </script>
 </body>
