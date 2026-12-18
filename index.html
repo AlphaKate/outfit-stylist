@@ -71,13 +71,19 @@
     </div>
   </div>
 
+  <!-- Fullscreen Image Lightbox -->
+  <div id="img-lightbox" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 cursor-pointer">
+    <button type="button" onclick="closeLightbox()" class="mb-3 px-4 py-1.5 rounded-full bg-white/15 text-white text-xs font-semibold hover:bg-white/25">✕ חזור לדף</button>
+    <img id="lightbox-img" src="" class="max-w-full max-h-[82vh] object-contain rounded-xl shadow-2xl" />
+  </div>
+
   <div class="max-w-5xl mx-auto px-4 py-5 space-y-6">
     <!-- Material 3 Top App Bar -->
     <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.5</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.6</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -768,23 +774,23 @@
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border)] text-center text-[11px]">
             <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgWhiteBalance ? `<img src="${item.imgWhiteBalance}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
+              ${item.imgWhiteBalance ? `<img src="${item.imgWhiteBalance}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgWhiteBalance}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">דף לבן</span>
               <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgWhiteBalance', this)" class="hidden" />
             </label>
             <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgTexture ? `<img src="${item.imgTexture}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
+              ${item.imgTexture ? `<img src="${item.imgTexture}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgTexture}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">טקסטורה</span>
               <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgTexture', this)" class="hidden" />
             </label>
             <label class="p-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer hover:border-[var(--primary)]" title="לחצי להשלמה/עדכון">
-              ${item.imgStructure ? `<img src="${item.imgStructure}" class="w-full h-12 object-cover rounded mb-0.5" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
+              ${item.imgStructure ? `<img src="${item.imgStructure}" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${item.imgStructure}')" class="w-full h-12 object-cover rounded mb-0.5 cursor-zoom-in" />` : '<div class="h-12 flex items-center justify-center text-[var(--muted-foreground)]">+ הוסף</div>'}
               <span class="text-[var(--muted-foreground)]">מבנה כללי</span>
               <input type="file" accept="image/*" onchange="updateItemPhoto(${item.id}, 'imgStructure', this)" class="hidden" />
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            ${extras.map(src => `<img src="${src}" class="w-9 h-9 object-cover rounded border border-[var(--border)]" />`).join('')}
+            ${extras.map(src => `<img src="${src}" onclick="openLightbox('${src}')" class="w-9 h-9 object-cover rounded border border-[var(--border)] cursor-zoom-in" />`).join('')}
             <label class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">
               + תמונות נוספות
               <input type="file" accept="image/*" multiple onchange="addExtraItemPhotos(${item.id}, this)" class="hidden" />
@@ -864,6 +870,35 @@
       return 'top';
     }
 
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('img-lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('img-lightbox').classList.add('hidden');
+    }
+
+    function cropImageFromBox(dataUrl, box) {
+      return new Promise((resolve) => {
+        if (!Array.isArray(box) || box.length !== 4) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          const [ymin, xmin, ymax, xmax] = box.map(v => Math.max(0, Math.min(1000, v)) / 1000);
+          const sx = Math.round(xmin * img.width);
+          const sy = Math.round(ymin * img.height);
+          const sw = Math.max(20, Math.round((xmax - xmin) * img.width));
+          const sh = Math.max(20, Math.round((ymax - ymin) * img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = sw;
+          canvas.height = sh;
+          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = dataUrl;
+      });
+    }
+
     async function analyzeCart() {
       const statusEl = document.getElementById('cart-status');
       const rawText = document.getElementById('cart-input').value.trim();
@@ -874,7 +909,7 @@
       let added = 0;
 
       if (screenshotFile && geminiKey) {
-        statusEl.textContent = 'מנתח צילום מסך של הסל...';
+        statusEl.textContent = 'מנתח צילום מסך של הסל וחותך תמונות...';
         try {
           const dataUrl = await compressFile(screenshotFile);
           const base64 = dataUrl.split(',')[1];
@@ -884,7 +919,7 @@
             body: JSON.stringify({
               contents: [{
                 parts: [
-                  { text: 'Extract all clothing items from this shopping cart screenshot. Return ONLY a JSON array of objects with "name" (in Hebrew or English) and "cat" (one of: top, bottom, dress, outer, shoes).' },
+                  { text: 'Extract all clothing items from this shopping cart screenshot. Return ONLY a JSON array of objects with "name" (in Hebrew or English), "cat" (one of: top, bottom, dress, outer, shoes), and "box" ([ymin, xmin, ymax, xmax] 0-1000 bounding box of that item\'s thumbnail image).' },
                   { inline_data: { mime_type: 'image/jpeg', data: base64 } }
                 ]
               }]
@@ -902,16 +937,17 @@
             return;
           }
           const items = JSON.parse(match[0]);
-          items.forEach(it => {
+          for (const it of items) {
+            const cropped = await cropImageFromBox(dataUrl, it.box);
             state.wardrobe.unshift({
               id: Date.now() + Math.random(),
               name: it.name || 'פריט מהסל',
               cat: ['top', 'bottom', 'dress', 'outer', 'shoes'].includes(it.cat) ? it.cat : guessCategory(it.name || ''),
               season: 'all',
-              imgStructure: dataUrl
+              imgStructure: cropped || null
             });
             added++;
-          });
+          }
         } catch (e) {
           statusEl.textContent = 'שגיאה בניתוח התמונה: ' + e.message;
           return;
