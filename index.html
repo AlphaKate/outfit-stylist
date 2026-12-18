@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.8</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.9</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -2729,6 +2729,7 @@
     function getLook1SelectedIndex(cat, list) {
       if (!list || !list.length) return 0;
       const id = currentLook1[cat + 'Id'];
+      if (id === '__none__') return -1;
       if (id !== null && id !== undefined && id !== '') {
         const idx = list.findIndex(i => String(i.id) === String(id));
         if (idx >= 0) return idx;
@@ -2740,7 +2741,8 @@
       const s = season || (document.getElementById('season') ? document.getElementById('season').value : state.season || 'winter');
       const list = getSeasonCandidates(cat, s);
       if (!list.length) return null;
-      return list[getLook1SelectedIndex(cat, list)] || null;
+      const idx = getLook1SelectedIndex(cat, list);
+      return idx >= 0 ? (list[idx] || null) : null;
     }
 
     function resetLook1StateForReload() {
@@ -2782,6 +2784,18 @@
     }
 
     function selectLook1ItemById(cat, itemId) {
+      if (itemId === '__none__') {
+        currentLook1[cat + 'Id'] = '__none__';
+        if (cat === 'outer') currentLook1.showOuter = false;
+        if (cat === 'top') currentLook1.showTop = false;
+        if (cat === 'bottom') currentLook1.showBottom = false;
+        if (cat === 'dress') currentLook1.showDress = false;
+        look1PinnedAfterAdd = false;
+        aiTryOnStatus = '';
+        renderOutfits(false);
+        if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
+        return;
+      }
       const season = document.getElementById('season').value;
       const list = getSeasonCandidates(cat, season);
       const chosen = list.find(i => String(i.id) === String(itemId));
@@ -3570,19 +3584,19 @@ ${itemsSummary}
       const dressIdx = getLook1SelectedIndex('dress', dresses);
       const shoesIdx = getLook1SelectedIndex('shoes', shoes);
 
-      currentLook1.topId = tops.length ? tops[topIdx].id : null;
-      currentLook1.bottomId = bottoms.length ? bottoms[bottomIdx].id : null;
-      currentLook1.outerId = outers.length ? outers[outerIdx].id : null;
-      currentLook1.dressId = dresses.length ? dresses[dressIdx].id : null;
-      currentLook1.shoesId = shoes.length ? shoes[shoesIdx].id : null;
+      currentLook1.topId = topIdx === -1 ? '__none__' : (tops.length ? tops[topIdx].id : null);
+      currentLook1.bottomId = bottomIdx === -1 ? '__none__' : (bottoms.length ? bottoms[bottomIdx].id : null);
+      currentLook1.outerId = outerIdx === -1 ? '__none__' : (outers.length ? outers[outerIdx].id : null);
+      currentLook1.dressId = dressIdx === -1 ? '__none__' : (dresses.length ? dresses[dressIdx].id : null);
+      currentLook1.shoesId = shoesIdx === -1 ? '__none__' : (shoes.length ? shoes[shoesIdx].id : null);
       if (currentLook1.mode === 'dress' && !dresses.length) currentLook1.mode = 'separates';
 
       if (!look1Initialized) {
         look1Initialized = true;
         if (!look1PinnedAfterAdd) {
-          const selTop = tops[topIdx];
-          const selOuter = outers[outerIdx];
-          currentLook1.showOuter = Boolean((isStylingMode && outers.length) || (season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop))));
+          const selTop = topIdx >= 0 ? tops[topIdx] : null;
+          const selOuter = outerIdx >= 0 ? outers[outerIdx] : null;
+          currentLook1.showOuter = Boolean((isStylingMode && outers.length && outerIdx !== -1) || (season !== 'summer' && selOuter && getItemPhoto(selOuter) && !(selTop && getItemPhoto(selTop))));
         }
       }
 
@@ -3611,18 +3625,18 @@ ${itemsSummary}
         };
       }
 
-      const topWardrobe = tops[topIdx] || { name: 'חולצת בסיס נקייה', cat: 'top' };
-      const bottomWardrobe = bottoms[bottomIdx] || { name: 'מכנסיים מחמיאים', cat: 'bottom' };
-      const outerWardrobe = outers[outerIdx] || { name: 'ז׳קט קל', cat: 'outer' };
-      const dressWardrobe = dresses[dressIdx] || { name: 'שמלה', cat: 'dress' };
-      const shoesWardrobe = shoes[shoesIdx] || { name: 'נעליים נוחות', cat: 'shoes' };
+      const topWardrobe = topIdx === -1 ? { id: '__none__', name: 'ללא (None)', cat: 'top', isNone: true } : (tops[topIdx] || { name: 'חולצת בסיס נקייה', cat: 'top' });
+      const bottomWardrobe = bottomIdx === -1 ? { id: '__none__', name: 'ללא (None)', cat: 'bottom', isNone: true } : (bottoms[bottomIdx] || { name: 'מכנסיים מחמיאים', cat: 'bottom' });
+      const outerWardrobe = outerIdx === -1 ? { id: '__none__', name: 'ללא (None)', cat: 'outer', isNone: true } : (outers[outerIdx] || { name: 'ז׳קט קל', cat: 'outer' });
+      const dressWardrobe = dressIdx === -1 ? { id: '__none__', name: 'ללא (None)', cat: 'dress', isNone: true } : (dresses[dressIdx] || { name: 'שמלה', cat: 'dress' });
+      const shoesWardrobe = shoesIdx === -1 ? { id: '__none__', name: 'ללא (None)', cat: 'shoes', isNone: true } : (shoes[shoesIdx] || { name: 'נעליים נוחות', cat: 'shoes' });
 
       const isDressMode = currentLook1.mode === 'dress' && dresses.length > 0;
-      const topPhoto = isDressMode ? null : getItemPhoto(topWardrobe);
-      const bottomPhoto = isDressMode ? null : getItemPhoto(bottomWardrobe);
-      const dressPhoto = isDressMode ? getItemPhoto(dressWardrobe) : null;
-      const outerPhoto = outers.length ? getItemPhoto(outerWardrobe) : null;
-      const shoesPhoto = getItemPhoto(shoesWardrobe);
+      const topPhoto = (isDressMode || topWardrobe.isNone) ? null : getItemPhoto(topWardrobe);
+      const bottomPhoto = (isDressMode || bottomWardrobe.isNone) ? null : getItemPhoto(bottomWardrobe);
+      const dressPhoto = (isDressMode && !dressWardrobe.isNone) ? getItemPhoto(dressWardrobe) : null;
+      const outerPhoto = (outers.length && !outerWardrobe.isNone) ? getItemPhoto(outerWardrobe) : null;
+      const shoesPhoto = shoesWardrobe.isNone ? null : getItemPhoto(shoesWardrobe);
 
       const look1Layers = [
         dressPhoto ? { cat: 'dress', src: dressPhoto } : null,
@@ -3774,7 +3788,7 @@ ${itemsSummary}
         const inspSample = (state.inspirations || []).find(i => i.tag === 'love' || i.tag === 'try');
 
         const stylingPieceCard = (catLabel, item, imgSrc, isOuterSlot = false) => {
-          const disabledOuter = isOuterSlot && (!currentLook1.showOuter || !outers.length);
+          const disabledOuter = (item && item.isNone) || (isOuterSlot && (!currentLook1.showOuter || !outers.length));
           const attrs = inferItemAttributes(item);
           return `
             <div class="p-2.5 rounded-xl bg-[var(--card)] border ${disabledOuter ? 'border-dashed border-[var(--border)] opacity-60' : 'border-[var(--border)]'} flex flex-col justify-between gap-2">
@@ -3881,9 +3895,11 @@ ${itemsSummary}
       }
 
       const swapRow = (cat, label, items, activeIdx, fallbackName) => {
-        const countBadge = items.length ? `(${activeIdx + 1}/${items.length})` : '(0)';
+        const countBadge = items.length ? (activeIdx === -1 ? `(ללא / ${items.length})` : `(${activeIdx + 1}/${items.length})`) : '(0)';
+        const activeItem = activeIdx >= 0 ? items[activeIdx] : null;
+        const activePhoto = activeItem ? getItemPhoto(activeItem) : null;
         return `
-          <li class="space-y-1 py-1.5 border-b border-[var(--border)]/60 last:border-b-0">
+          <li class="space-y-1.5 py-2 border-b border-[var(--border)]/60 last:border-b-0">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <span class="text-[var(--primary)] font-semibold">${label}:</span>
@@ -3897,13 +3913,36 @@ ${itemsSummary}
               ` : ''}
             </div>
             ${items.length ? `
-              <select onchange="selectLook1ItemById('${cat}', this.value)" class="w-full px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs">
+              <div class="flex items-center gap-2">
+                ${activePhoto
+                  ? `<img src="${activePhoto}" onclick="openLightbox('${activePhoto}')" class="w-9 h-9 rounded-lg object-cover border border-[var(--border)] bg-white/5 shrink-0 cursor-zoom-in" title="לחצי להגדלה" />`
+                  : `<div class="w-9 h-9 rounded-lg border border-dashed border-[var(--border)] bg-[var(--background)] flex items-center justify-center text-[11px] text-[var(--muted-foreground)] shrink-0">${activeIdx === -1 ? '🚫' : '🖼️'}</div>`
+                }
+                <select onchange="selectLook1ItemById('${cat}', this.value)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] text-xs">
+                  <option value="__none__" ${activeIdx === -1 ? 'selected' : ''}>— ללא (None) —</option>
+                  ${items.map((it, i) => {
+                    const seasonNote = !isItemInSeason(it, season) ? ` [${SEASON_LABELS[it.season] || it.season}]` : '';
+                    const photoNote = !getItemPhoto(it) ? ' (ללא תמונה)' : '';
+                    return `<option value="${escapeHtml(it.id)}" ${i === activeIdx ? 'selected' : ''}>${escapeHtml(it.name)}${seasonNote}${photoNote}</option>`;
+                  }).join('')}
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5">
+                <button type="button" onclick="selectLook1ItemById('${cat}', '__none__')" title="ללא (None)" class="h-9 px-2 rounded-lg border text-[10px] font-semibold shrink-0 cursor-pointer ${activeIdx === -1 ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">ללא</button>
                 ${items.map((it, i) => {
-                  const seasonNote = !isItemInSeason(it, season) ? ` [${SEASON_LABELS[it.season] || it.season}]` : '';
-                  const photoNote = !getItemPhoto(it) ? ' (ללא תמונה)' : '';
-                  return `<option value="${escapeHtml(it.id)}" ${i === activeIdx ? 'selected' : ''}>${escapeHtml(it.name)}${seasonNote}${photoNote}</option>`;
+                  const thumb = getItemPhoto(it);
+                  const isSel = i === activeIdx;
+                  return `
+                    <button type="button" onclick="selectLook1ItemById('${cat}', '${escapeHtml(it.id)}')" title="${escapeHtml(it.name)}" class="flex items-center gap-1 p-0.5 pr-1.5 rounded-lg border shrink-0 max-w-[130px] cursor-pointer ${isSel ? 'border-[var(--primary)] bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'}">
+                      ${thumb
+                        ? `<img src="${thumb}" class="w-7 h-7 rounded object-cover shrink-0 bg-white/5" />`
+                        : `<span class="w-7 h-7 rounded bg-[var(--card)] flex items-center justify-center text-[10px] shrink-0">👕</span>`
+                      }
+                      <span class="text-[10px] truncate text-[var(--foreground)]">${escapeHtml(it.name)}</span>
+                    </button>
+                  `;
                 }).join('')}
-              </select>
+              </div>
             ` : `<div class="text-[var(--muted-foreground)]">${escapeHtml(fallbackName)}</div>`}
           </li>
         `;
