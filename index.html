@@ -31,38 +31,38 @@
     </div>
   </div>
 
-  <div class="max-w-5xl mx-auto px-4 py-5 space-y-5">
-    <!-- Header -->
+  <div class="max-w-5xl mx-auto px-4 py-5 space-y-6">
+    <!-- Material 3 Top App Bar -->
     <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
       <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.5</span>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v1.6</span>
         </div>
-        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="btn-drive-sync" onclick="syncToGoogleDrive()" class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">
+        <button id="btn-drive-sync" onclick="syncToGoogleDrive()" class="px-4 py-2.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-medium hover:border-[var(--primary)] transition cursor-pointer">
           ☁️ <span id="drive-sync-label">מצב מקומי</span>
         </button>
-        <button id="btn-generate-top" onclick="switchTab('outfits'); generateOutfits();" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
-          ✨ התאם לי לוק עכשיו
+        <button id="btn-generate-top" onclick="switchTab('outfits'); generateOutfits();" class="px-5 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shadow-sm hover:opacity-95 transition cursor-pointer">
+          ✨ התאם לי לוק
         </button>
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" role="tablist">
-      <button data-tab="profile" onclick="switchTab('profile')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer">
+    <!-- Material 3 Navigation Tabs -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-2" role="tablist">
+      <button data-tab="profile" onclick="switchTab('profile')" class="tab-btn px-4 py-2 rounded-full text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer">
         1. מידות ומבנה גוף
       </button>
-      <button data-tab="wardrobe" onclick="switchTab('wardrobe')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+      <button data-tab="wardrobe" onclick="switchTab('wardrobe')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
         2. הארון שלי (<span id="wardrobe-count">0</span>)
       </button>
-      <button data-tab="outfits" onclick="switchTab('outfits')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+      <button data-tab="outfits" onclick="switchTab('outfits')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
         3. לוקים מומלצים
       </button>
-      <button data-tab="shopping" onclick="switchTab('shopping')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+      <button data-tab="shopping" onclick="switchTab('shopping')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
         4. המלצות קנייה לפי אתר
       </button>
     </nav>
@@ -522,9 +522,11 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === tabId;
         btn.classList.toggle('border-[var(--primary)]', active);
-        btn.classList.toggle('text-[var(--foreground)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
         btn.classList.toggle('font-semibold', active);
-        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--card)]', !active);
         btn.classList.toggle('text-[var(--muted-foreground)]', !active);
       });
       if (tabId === 'outfits') generateOutfits();
