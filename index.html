@@ -65,7 +65,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.1</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.2</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -305,7 +305,20 @@
               <input id="cart-screenshot" type="file" accept="image/*" class="text-xs text-[var(--muted-foreground)]" />
             </label>
             <input id="gemini-key" type="password" placeholder="Gemini API Key (אופציונלי — לניתוח אוטומטי של צילום מסך)" class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <div class="flex flex-wrap items-center gap-3 text-[11px]">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[var(--primary)] underline font-semibold">🔑 הוצאת מפתח חינם (Google AI Studio) ↗</a>
+              <button type="button" onclick="document.getElementById('api-howto').classList.toggle('hidden')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] underline cursor-pointer">❓ איך מוציאים ומכניסים מפתח?</button>
+            </div>
           </div>
+        </div>
+        <div id="api-howto" class="hidden p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs space-y-1.5 text-[var(--muted-foreground)]">
+          <div class="font-bold text-[var(--foreground)]">מדריך קצר: איך להוציא Gemini API Key בחינם</div>
+          <ol class="list-decimal list-inside space-y-1">
+            <li>לחצי על הקישור <strong>Google AI Studio</strong> למעלה והתחברי עם חשבון ה-Gmail שלך.</li>
+            <li>לחצי על הכפתור הכחול <strong>Create API key</strong> (צרי מפתח חדש בפרויקט קיים או חדש).</li>
+            <li>העתיקי את המפתח שנוצר (מתחיל ב-<code class="font-mono">AIza...</code>).</li>
+            <li>הדביקי אותו כאן בשדה <strong>Gemini API Key</strong> למעלה — הוא יישמר אוטומטית בדפדפן לפעמים הבאות.</li>
+          </ol>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="cart-status" class="text-xs text-[var(--muted-foreground)]"></span>
