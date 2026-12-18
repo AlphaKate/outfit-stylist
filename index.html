@@ -821,24 +821,40 @@
 
     async function loadFromGoogleDrive() {
       if (!driveToken) return;
-      const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
-        headers: { Authorization: `Bearer ${driveToken}` }
-      });
-      const data = await res.json();
-      if (data.files && data.files.length > 0) {
-        driveFileId = data.files[0].id;
-        const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
+      try {
+        const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
           headers: { Authorization: `Bearer ${driveToken}` }
         });
-        const remoteState = await fileRes.json();
-        state = { ...state, ...remoteState };
-        saveProfile();
-        selectShape(state.shape);
-        renderStyles();
-        renderWardrobe();
-      } else {
-        await syncToGoogleDrive();
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            localStorage.removeItem('gdrive_token');
+            driveToken = null;
+          }
+          setGateStatus('שגיאת Google Drive: ' + (err.error?.message || res.status));
+          document.getElementById('drive-sync-label').textContent = 'שגיאת Drive';
+          return;
+        }
+        const data = await res.json();
+        if (data.files && data.files.length > 0) {
+          driveFileId = data.files[0].id;
+          const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
+            headers: { Authorization: `Bearer ${driveToken}` }
+          });
+          if (fileRes.ok) {
+            const remoteState = await fileRes.json();
+            state = { ...state, ...remoteState };
+            saveProfile();
+            selectShape(state.shape);
+            renderStyles();
+            renderWardrobe();
+          }
+        } else {
+          await syncToGoogleDrive();
+        }
+      } catch (e) {
+        setGateStatus('שגיאת תקשורת מול Google Drive: ' + e.message);
       }
     }
 
@@ -849,24 +865,39 @@
       }
       saveProfile();
       document.getElementById('drive-sync-label').textContent = 'מסנכרן...';
-      const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
-      const form = new FormData();
-      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-      form.append('file', new Blob([JSON.stringify(state)], { type: 'application/json' }));
+      try {
+        const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', new Blob([JSON.stringify(state)], { type: 'application/json' }));
 
-      const url = driveFileId
-        ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
-        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-      const method = driveFileId ? 'PATCH' : 'POST';
+        const url = driveFileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const method = driveFileId ? 'PATCH' : 'POST';
 
-      const res = await fetch(url, {
-        method,
-        headers: { Authorization: `Bearer ${driveToken}` },
-        body: form
-      });
-      const result = await res.json();
-      if (result.id) driveFileId = result.id;
-      document.getElementById('drive-sync-label').textContent = 'מסונכרן ל-Drive ✓';
+        const res = await fetch(url, {
+          method,
+          headers: { Authorization: `Bearer ${driveToken}` },
+          body: form
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            localStorage.removeItem('gdrive_token');
+            driveToken = null;
+          }
+          document.getElementById('drive-sync-label').textContent = 'שגיאת שמירה';
+          alert('שגיאה בשמירה ל-Google Drive: ' + (err.error?.message || res.status));
+          return;
+        }
+        const result = await res.json();
+        if (result.id) driveFileId = result.id;
+        document.getElementById('drive-sync-label').textContent = 'מסונכרן ל-Drive ✓';
+      } catch (e) {
+        document.getElementById('drive-sync-label').textContent = 'שגיאת שמירה';
+        alert('שגיאת תקשורת בשמירה ל-Google Drive: ' + e.message);
+      }
     }
 
     // Init
