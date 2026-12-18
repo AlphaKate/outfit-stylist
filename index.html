@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סטייליסט אישי — התאמת לבוש וקניות</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-5 space-y-5">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">סטייליסט אישי</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
+      </div>
+      <button id="btn-generate-top" onclick="switchTab('outfits'); generateOutfits();" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+        ✨ התאם לי לוק עכשיו
+      </button>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" role="tablist">
+      <button data-tab="profile" onclick="switchTab('profile')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer">
+        1. מידות ומבנה גוף
+      </button>
+      <button data-tab="wardrobe" onclick="switchTab('wardrobe')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        2. הארון שלי (<span id="wardrobe-count">0</span>)
+      </button>
+      <button data-tab="outfits" onclick="switchTab('outfits')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        3. לוקים מומלצים
+      </button>
+      <button data-tab="shopping" onclick="switchTab('shopping')" class="tab-btn px-3.5 py-2 rounded-t-lg text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+        4. המלצות קנייה לפי אתר
+      </button>
+    </nav>
+
+    <!-- TAB 1: PROFILE & MEASUREMENTS -->
+    <section id="tab-profile" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Measurements Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">מידות אישיות</h2>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">גובה (ס"מ)</span>
+              <input id="height" type="number" min="140" max="210" value="165" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">מידת חולצה / טופ</span>
+              <select id="topSize" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="XS">XS (34)</option>
+                <option value="S">S (36)</option>
+                <option value="M" selected>M (38-40)</option>
+                <option value="L">L (42)</option>
+                <option value="XL">XL (44-46)</option>
+                <option value="XXL">XXL (48+)</option>
+              </select>
+            </label>
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">מידת מכנסיים / ג'ינס</span>
+              <select id="bottomSize" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="34">34 / 24-25</option>
+                <option value="36">36 / 26</option>
+                <option value="38" selected>38 / 27-28</option>
+                <option value="40">40 / 29-30</option>
+                <option value="42">42 / 31-32</option>
+                <option value="44">44 / 33-34</option>
+                <option value="46+">46+ / 36+</option>
+              </select>
+            </label>
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">מידת נעליים</span>
+              <input id="shoeSize" type="number" min="35" max="46" value="39" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Body Shape Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">מבנה גוף</h2>
+          <div id="body-shapes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <button type="button" data-shape="hourglass" onclick="selectShape('hourglass')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
+              <div class="font-semibold">⏳ שעון חול</div>
+              <div class="text-[var(--muted-foreground)] text-xs mt-0.5">מותן צר, איזון כתפיים-ירכיים</div>
+            </button>
+            <button type="button" data-shape="pear" onclick="selectShape('pear')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
+              <div class="font-semibold">🍐 אגס</div>
+              <div class="text-[var(--muted-foreground)] text-xs mt-0.5">ירכיים רחבות יותר מהכתפיים</div>
+            </button>
+            <button type="button" data-shape="apple" onclick="selectShape('apple')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
+              <div class="font-semibold">🍎 תפוח</div>
+              <div class="text-[var(--muted-foreground)] text-xs mt-0.5">נפח באזור המרכז והחזה</div>
+            </button>
+            <button type="button" data-shape="rectangle" onclick="selectShape('rectangle')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
+              <div class="font-semibold">📏 מלבן</div>
+              <div class="text-[var(--muted-foreground)] text-xs mt-0.5">קו ישר יחסית בין כתף למותן</div>
+            </button>
+            <button type="button" data-shape="inverted" onclick="selectShape('inverted')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
+              <div class="font-semibold">🔻 משולש הפוך</div>
+              <div class="text-[var(--muted-foreground)] text-xs mt-0.5">כתפיים רחבות יותר מהירכיים</div>
+            </button>
+          </div>
+          <p id="shape-tip" class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]"></p>
+        </div>
+      </div>
+
+      <!-- Style, Season & Occasion -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <h2 class="text-sm font-bold">העדפות סגנון (ניתן לבחור כמה)</h2>
+            <div id="style-chips" class="flex flex-wrap gap-2 text-xs">
+              <button type="button" data-style="casual" onclick="toggleStyle('casual')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">קז'ואל יומיומי</button>
+              <button type="button" data-style="elegant" onclick="toggleStyle('elegant')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">אלגנטי / עבודה</button>
+              <button type="button" data-style="sporty" onclick="toggleStyle('sporty')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">ספורט-אלגנט</button>
+              <button type="button" data-style="boho" onclick="toggleStyle('boho')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">בוהו שיק</button>
+              <button type="button" data-style="minimal" onclick="toggleStyle('minimal')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">מינימליסטי</button>
+              <button type="button" data-style="evening" onclick="toggleStyle('evening')" class="style-chip px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">ערב ויציאה</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <label class="space-y-1 block">
+              <span class="font-bold text-sm block">עונה</span>
+              <select id="season" onchange="saveProfile()" class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="winter">❄️ חורף</option>
+                <option value="spring">🌸 אביב</option>
+                <option value="summer">☀️ קיץ</option>
+                <option value="autumn">🍂 סתיו</option>
+              </select>
+            </label>
+            <label class="space-y-1 block">
+              <span class="font-bold text-sm block">אירוע / מטרה</span>
+              <select id="occasion" onchange="saveProfile()" class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="daily">יומיום / סידורים</option>
+                <option value="work">עבודה / פגישות</option>
+                <option value="evening">יציאה / ערב</option>
+                <option value="weekend">סוף שבוע / קפה</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WARDROBE -->
+    <section id="tab-wardrobe" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-bold">הוספת פריט מהארון שלי</h2>
+        <form id="wardrobe-form" onsubmit="addWardrobeItem(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+          <input id="item-name" type="text" required placeholder="שם הפריט (למשל: ג'ינס כחול גזרה גבוהה)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <select id="item-cat" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="top">חולצה / טופ</option>
+            <option value="bottom">מכנסיים / חצאית</option>
+            <option value="dress">שמלה / אוברול</option>
+            <option value="outer">ז'קט / עליונית</option>
+            <option value="shoes">נעליים</option>
+          </select>
+          <select id="item-season" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">כל העונות</option>
+            <option value="winter">חורף</option>
+            <option value="summer">קיץ</option>
+            <option value="transition">מעבר (אביב/סתיו)</option>
+          </select>
+          <button type="submit" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+            + הוסף לארון
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">הפריטים בארון שלך</h2>
+          <select id="wardrobe-filter" onchange="renderWardrobe()" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">הכל</option>
+            <option value="top">חולצות וטופים</option>
+            <option value="bottom">מכנסיים וחצאיות</option>
+            <option value="dress">שמלות</option>
+            <option value="outer">ז'קטים ועליוניות</option>
+            <option value="shoes">נעליים</option>
+          </select>
+        </div>
+        <div id="wardrobe-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: OUTFITS -->
+    <section id="tab-outfits" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs space-y-0.5">
+          <div class="font-bold text-sm">לוקים מותאמים אישית</div>
+          <div id="outfit-summary" class="text-[var(--muted-foreground)]"></div>
+        </div>
+        <button onclick="generateOutfits()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          🔄 רענן הצעות לוקים
+        </button>
+      </div>
+      <div id="outfits-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: SHOPPING -->
+    <section id="tab-shopping" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">המלצות לרכישה לפי אתרים</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">מותאם למידות שלך ולמבנה הגוף שנבחר, עם קישור ישיר לחיפוש באתר</p>
+          </div>
+        </div>
+        <div id="store-filters" class="flex flex-wrap gap-2 text-xs">
+          <button onclick="filterStore('all')" data-store="all" class="store-btn px-3 py-1.5 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">כל האתרים</button>
+          <button onclick="filterStore('SHEIN')" data-store="SHEIN" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">SHEIN</button>
+          <button onclick="filterStore('Next')" data-store="Next" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">Next</button>
+          <button onclick="filterStore('קסטרו')" data-store="קסטרו" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">קסטרו (Castro)</button>
+          <button onclick="filterStore('רנואר')" data-store="רנואר" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">רנואר (Renuar)</button>
+          <button onclick="filterStore('קרייזי ליין')" data-store="קרייזי ליין" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">קרייזי ליין</button>
+          <button onclick="filterStore('American Eagle')" data-store="American Eagle" class="store-btn px-3 py-1.5 rounded-full border border-[var(--border)] cursor-pointer">American Eagle</button>
+        </div>
+      </div>
+
+      <div id="shopping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </div>
+
+  <script>
+    const SHAPE_TIPS = {
+      hourglass: 'מבנה שעון חול: הדגישי את המותן עם גזרות גבוהות, שמלות מעטפת וחגורות. הימנעי מגזרות שק רחבות שמסתירות את קו המותן.',
+      pear: 'מבנה אגס: משכי תשומת לב לחלק העליון עם צווארונים מעניינים, הדפסים וז׳קטים מובנים, ושלבי מכנסיים בגזרה ישרה או מתרחבת קלות בצבעים כהים.',
+      apple: 'מבנה תפוח: מפתחי צוואר V, חולצות נשפכות מבדים רכים ומכנסיים בגזרה ישרה יוצרים אורך ומחמיאים מאוד. שמלות אמפייר וז׳קטים פתוחים מצוינים.',
+      rectangle: 'מבנה מלבן: צרי אשליה של מותן עם פפלום, חגורות, חולצות תחובות למכנסיים ושכבות (ז׳קטים, קרדיגנים) שמוסיפות נפח ועניין.',
+      inverted: 'מבנה משולש הפוך: אזני את הכתפיים עם חצאיות A, מכנסיים רחבים (Wide Leg) וגזרות עם נפח בחלק התחתון, לצד טופים נקיים ורגועים.'
+    };
+
+    const CAT_LABELS = {
+      top: 'חולצה / טופ',
+      bottom: 'מכנסיים / חצאית',
+      dress: 'שמלה',
+      outer: 'ז׳קט / עליונית',
+      shoes: 'נעליים'
+    };
+
+    const SEASON_LABELS = {
+      all: 'כל העונות',
+      winter: 'חורף',
+      summer: 'קיץ',
+      transition: 'מעבר',
+      spring: 'אביב',
+      autumn: 'סתיו'
+    };
+
+    const DEFAULT_WARDROBE = [
+      { id: 1, name: 'ג׳ינס כחול גזרה גבוהה', cat: 'bottom', season: 'all' },
+      { id: 2, name: 'חולצת כפתורים לבנה', cat: 'top', season: 'all' },
+      { id: 3, name: 'סריג שמנת רך', cat: 'top', season: 'winter' },
+      { id: 4, name: 'בלייזר שחור מחויט', cat: 'outer', season: 'transition' },
+      { id: 5, name: 'סניקרס לבנות נקיות', cat: 'shoes', season: 'all' },
+      { id: 6, name: 'שמלת מידי פרחונית', cat: 'dress', season: 'summer' }
+    ];
+
+    const STORE_CATALOG = [
+      { store: 'קסטרו', item: 'ג׳ינס Mom Fit גזרה גבוהה', cat: 'bottom', season: ['all', 'winter', 'spring', 'autumn'], styles: ['casual', 'minimal'], shapes: ['hourglass', 'pear', 'rectangle'], price: '₪199', url: 'https://www.castro.com/search?q=jeans' },
+      { store: 'רנואר', item: 'בלייזר אוברסייז מחויט', cat: 'outer', season: ['winter', 'spring', 'autumn'], styles: ['elegant', 'minimal', 'evening'], shapes: ['pear', 'apple', 'rectangle'], price: '₪279', url: 'https://www.renuar.co.il/search?q=blazer' },
+      { store: 'קרייזי ליין', item: 'חולצת שיפון V נשפכת', cat: 'top', season: ['all', 'spring', 'summer', 'autumn'], styles: ['elegant', 'boho'], shapes: ['apple', 'hourglass', 'inverted'], price: '₪169', url: 'https://www.crazyline.com/catalogsearch/result/?q=חולצה' },
+      { store: 'American Eagle', item: 'ג׳ינס Stretch ישר ונוח', cat: 'bottom', season: ['all', 'winter', 'autumn'], styles: ['casual', 'sporty'], shapes: ['hourglass', 'apple', 'inverted'], price: '₪229', url: 'https://www.ae.com/us/en/s/jeans' },
+      { store: 'Next', item: 'סריג קשמיר-טאץ׳ צווארון V', cat: 'top', season: ['winter', 'autumn'], styles: ['minimal', 'elegant', 'casual'], shapes: ['apple', 'hourglass', 'pear'], price: '₪145', url: 'https://www.next.co.il/he/search?w=sweater' },
+      { store: 'SHEIN', item: 'שמלת מעטפת מידי מחמיאה', cat: 'dress', season: ['spring', 'summer', 'autumn'], styles: ['boho', 'evening', 'elegant'], shapes: ['hourglass', 'pear', 'apple'], price: '₪85', url: 'https://il.shein.com/pdsearch/wrap%20dress/' },
+      { store: 'Next', item: 'מכנסיים מחויטים רחבים (Wide Leg)', cat: 'bottom', season: ['all', 'winter', 'spring', 'autumn'], styles: ['elegant', 'minimal'], shapes: ['inverted', 'rectangle', 'hourglass'], price: '₪180', url: 'https://www.next.co.il/he/search?w=wide%20leg%20trousers' },
+      { store: 'American Eagle', item: 'טופ ריב בסיס צמוד', cat: 'top', season: ['all', 'summer', 'spring'], styles: ['casual', 'sporty', 'minimal'], shapes: ['hourglass', 'pear', 'rectangle'], price: '₪99', url: 'https://www.ae.com/us/en/s/tops' },
+      { store: 'SHEIN', item: 'מעיל טרנץ׳ קלאסי עם חגורה', cat: 'outer', season: ['winter', 'autumn'], styles: ['elegant', 'minimal'], shapes: ['hourglass', 'rectangle', 'pear'], price: '₪155', url: 'https://il.shein.com/pdsearch/trench%20coat/' },
+      { store: 'רנואר', item: 'מגפונים שחורים עקב נמוך', cat: 'shoes', season: ['winter', 'autumn'], styles: ['elegant', 'casual', 'evening'], shapes: ['hourglass', 'pear', 'apple', 'rectangle', 'inverted'], price: '₪249', url: 'https://www.renuar.co.il/search?q=boots' },
+      { store: 'קסטרו', item: 'חולצת פשתן אוורירית', cat: 'top', season: ['summer', 'spring'], styles: ['boho', 'casual', 'minimal'], shapes: ['apple', 'rectangle', 'inverted'], price: '₪139', url: 'https://www.castro.com/search?q=linen' },
+      { store: 'קרייזי ליין', item: 'קרדיגן ארוך סרוג', cat: 'outer', season: ['winter', 'autumn', 'spring'], styles: ['casual', 'elegant'], shapes: ['apple', 'pear', 'rectangle'], price: '₪219', url: 'https://www.crazyline.com/catalogsearch/result/?q=קרדיגן' }
+    ];
+
+    let state = {
+      shape: 'hourglass',
+      styles: ['casual', 'elegant'],
+      season: 'winter',
+      occasion: 'daily',
+      selectedStore: 'all',
+      wardrobe: []
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('stylist_state_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        } else {
+          state.wardrobe = [...DEFAULT_WARDROBE];
+        }
+      } catch {
+        state.wardrobe = [...DEFAULT_WARDROBE];
+      }
+      if (!state.wardrobe || state.wardrobe.length === 0) {
+        state.wardrobe = [...DEFAULT_WARDROBE];
+      }
+    }
+
+    function saveProfile() {
+      state.season = document.getElementById('season').value;
+      state.occasion = document.getElementById('occasion').value;
+      try { localStorage.setItem('stylist_state_v1', JSON.stringify(state)); } catch {}
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      if (tabId === 'outfits') generateOutfits();
+      if (tabId === 'shopping') renderShopping();
+    }
+
+    function selectShape(shape) {
+      state.shape = shape;
+      document.querySelectorAll('.shape-btn').forEach(btn => {
+        const active = btn.dataset.shape === shape;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--background)]', active);
+      });
+      document.getElementById('shape-tip').textContent = SHAPE_TIPS[shape] || '';
+      saveProfile();
+    }
+
+    function toggleStyle(style) {
+      const idx = state.styles.indexOf(style);
+      if (idx >= 0) {
+        if (state.styles.length > 1) state.styles.splice(idx, 1);
+      } else {
+        state.styles.push(style);
+      }
+      renderStyles();
+      saveProfile();
+    }
+
+    function renderStyles() {
+      document.querySelectorAll('.style-chip').forEach(chip => {
+        const active = state.styles.includes(chip.dataset.style);
+        chip.classList.toggle('bg-[var(--primary)]', active);
+        chip.classList.toggle('text-[var(--primary-foreground)]', active);
+        chip.classList.toggle('border-[var(--primary)]', active);
+      });
+    }
+
+    function renderWardrobe() {
+      const filter = document.getElementById('wardrobe-filter').value;
+      const list = document.getElementById('wardrobe-list');
+      document.getElementById('wardrobe-count').textContent = state.wardrobe.length;
+      const items = filter === 'all' ? state.wardrobe : state.wardrobe.filter(i => i.cat === filter);
+
+      if (items.length === 0) {
+        list.innerHTML = '<div class="col-span-full text-[var(--muted-foreground)] py-4 text-center">אין פריטים בקטגוריה זו עדיין.</div>';
+        return;
+      }
+
+      list.innerHTML = items.map(item => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div>
+            <div class="font-semibold">${item.name}</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">${CAT_LABELS[item.cat]} · ${SEASON_LABELS[item.season]}</div>
+          </div>
+          <button onclick="removeWardrobeItem(${item.id})" title="הסר" class="text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 py-1 cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addWardrobeItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('item-name').value.trim();
+      if (!name) return;
+      state.wardrobe.unshift({
+        id: Date.now(),
+        name,
+        cat: document.getElementById('item-cat').value,
+        season: document.getElementById('item-season').value
+      });
+      document.getElementById('item-name').value = '';
+      saveProfile();
+      renderWardrobe();
+    }
+
+    function removeWardrobeItem(id) {
+      state.wardrobe = state.wardrobe.filter(i => i.id !== id);
+      saveProfile();
+      renderWardrobe();
+    }
+
+    function generateOutfits() {
+      const season = document.getElementById('season').value;
+      const topSize = document.getElementById('topSize').value;
+      const bottomSize = document.getElementById('bottomSize').value;
+      const shoeSize = document.getElementById('shoeSize').value;
+
+      document.getElementById('outfit-summary').textContent =
+        `עונה: ${SEASON_LABELS[season]} | מידות: חולצה ${topSize}, מכנסיים ${bottomSize}, נעליים ${shoeSize}`;
+
+      const byCat = (cat) => state.wardrobe.filter(i => i.cat === cat && (i.season === 'all' || i.season === season || (season !== 'summer' && season !== 'winter' && i.season === 'transition')));
+      const pick = (arr, fallback) => arr.length ? arr[Math.floor(Math.random() * arr.length)].name : fallback;
+
+      const shopMatches = STORE_CATALOG.filter(p => p.shapes.includes(state.shape) && (p.season.includes('all') || p.season.includes(season)));
+      const shopPick = (cat) => {
+        const list = shopMatches.filter(p => p.cat === cat);
+        const item = list.length ? list[Math.floor(Math.random() * list.length)] : STORE_CATALOG[0];
+        return item;
+      };
+
+      const buyOuter = shopPick('outer');
+      const buyTop = shopPick('top');
+      const buyBottom = shopPick('bottom');
+
+      const outfits = [
+        {
+          title: 'לוק 1: מהארון הקיים שלך',
+          badge: '100% מהארון',
+          items: [
+            `חולצה: ${pick(byCat('top'), 'חולצת בסיס נקייה')}`,
+            `חלק תחתון: ${pick(byCat('bottom'), 'מכנסיים מחמיאים')}`,
+            season !== 'summer' ? `עליונית: ${pick(byCat('outer'), 'ז׳קט קל')}` : null,
+            `נעליים: ${pick(byCat('shoes'), 'נעליים נוחות')}`
+          ].filter(Boolean),
+          tip: SHAPE_TIPS[state.shape]
+        },
+        {
+          title: 'לוק 2: שילוב ארון + פריט משלים',
+          badge: 'שדרוג חכם',
+          items: [
+            `מהארון: ${pick(byCat('bottom'), 'ג׳ינס אהוב מהארון')}`,
+            `לרכישה (${buyTop.store}): ${buyTop.item} (מידה ${topSize})`,
+            season !== 'summer' ? `עליונית (${buyOuter.store}): ${buyOuter.item}` : null,
+            `מהארון: ${pick(byCat('shoes'), 'סניקרס / מגפונים')}`
+          ].filter(Boolean),
+          tip: `השילוב מאזן את מבנה הגוף ומתאים לסגנון שבחרת.`,
+          link: buyTop.url,
+          linkText: `חפשי ב-${buyTop.store}`
+        },
+        {
+          title: 'לוק 3: לוק מלא מומלץ לקנייה',
+          badge: 'השראה חדשה',
+          items: [
+            `${buyTop.store}: ${buyTop.item} (${buyTop.price})`,
+            `${buyBottom.store}: ${buyBottom.item} (מידה ${bottomSize}, ${buyBottom.price})`,
+            season !== 'summer' ? `${buyOuter.store}: ${buyOuter.item} (${buyOuter.price})` : null
+          ].filter(Boolean),
+          tip: 'מותאם בדיוק למידות ולעונה הנוכחית.',
+          link: buyBottom.url,
+          linkText: `לצפייה ב-${buyBottom.store}`
+        }
+      ];
+
+      document.getElementById('outfits-container').innerHTML = outfits.map(o => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">${o.title}</h3>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${o.badge}</span>
+            </div>
+            <ul class="space-y-1.5 text-xs">
+              ${o.items.map(it => `<li class="flex items-start gap-1.5"><span class="text-[var(--primary)]">•</span><span>${it}</span></li>`).join('')}
+            </ul>
+            <p class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]">${o.tip}</p>
+          </div>
+          ${o.link ? `<a href="${o.link}" target="_blank" rel="noopener" class="block text-center text-xs font-semibold py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">${o.linkText} ↗</a>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function filterStore(store) {
+      state.selectedStore = store;
+      document.querySelectorAll('.store-btn').forEach(btn => {
+        const active = btn.dataset.store === store;
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('border-[var(--primary)]', active);
+      });
+      renderShopping();
+    }
+
+    function renderShopping() {
+      const topSize = document.getElementById('topSize').value;
+      const bottomSize = document.getElementById('bottomSize').value;
+      const shoeSize = document.getElementById('shoeSize').value;
+
+      const filtered = STORE_CATALOG.filter(item =>
+        state.selectedStore === 'all' || item.store === state.selectedStore
+      );
+
+      document.getElementById('shopping-grid').innerHTML = filtered.map(item => {
+        const recSize = item.cat === 'bottom' ? bottomSize : item.cat === 'shoes' ? shoeSize : topSize;
+        const shapeMatch = item.shapes.includes(state.shape);
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-[var(--primary)]">${item.store}</span>
+                <span class="font-semibold">${item.price}</span>
+              </div>
+              <h3 class="text-sm font-bold">${item.item}</h3>
+              <div class="text-xs text-[var(--muted-foreground)]">
+                מידה מומלצת עבורך: <strong class="text-[var(--foreground)]">${recSize}</strong>
+              </div>
+              ${shapeMatch ? '<div class="inline-block text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--success)]">✓ מחמיא למבנה הגוף שלך</div>' : ''}
+            </div>
+            <a href="${item.url}" target="_blank" rel="noopener" class="block text-center text-xs font-semibold py-2 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] transition">
+              חפש באתר ${item.store} ↗
+            </a>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Init
+    loadState();
+    selectShape(state.shape);
+    renderStyles();
+    document.getElementById('season').value = state.season;
+    document.getElementById('occasion').value = state.occasion;
+    renderWardrobe();
+  </script>
+</body>
+</html>
