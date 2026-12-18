@@ -83,7 +83,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.0</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.1</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -753,6 +753,35 @@
       }
     }
 
+    async function pastePhotoToItem(id) {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        alert('הדבקה מהלוח אינה נתמכת בדפדפן זה. השתמשי בכפתור + תמונות נוספות.');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const clipItem of items) {
+          const imgType = clipItem.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await clipItem.getType(imgType);
+            const dataUrl = await compressFile(blob);
+            const item = state.wardrobe.find(i => i.id === id);
+            if (item && dataUrl) {
+              if (!item.imgStructure) item.imgStructure = dataUrl;
+              else item.extraImages = [...(item.extraImages || []), dataUrl];
+              saveProfile();
+              renderWardrobe();
+              if (driveToken) syncToGoogleDrive();
+              return;
+            }
+          }
+        }
+        alert('לא נמצאה תמונה בלוח. העתיקי תמונה (Copy Image) ונסי שוב.');
+      } catch (e) {
+        alert('יש לאשר גישה ללוח (Paste) כדי להדביק תמונה.');
+      }
+    }
+
     function renderWardrobe() {
       const filter = document.getElementById('wardrobe-filter').value;
       const list = document.getElementById('wardrobe-list');
@@ -812,6 +841,9 @@
               + תמונות נוספות
               <input type="file" accept="image/*" multiple onchange="addExtraItemPhotos(${item.id}, this)" class="hidden" />
             </label>
+            <button type="button" onclick="pastePhotoToItem(${item.id})" class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)] hover:border-[var(--primary)] cursor-pointer">
+              📋 הדבק תמונה
+            </button>
           </div>
         </div>
         `;
