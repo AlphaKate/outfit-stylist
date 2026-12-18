@@ -748,41 +748,75 @@
     }
 
     function continueLocalMode() {
+      localStorage.setItem('stylist_mode', 'local');
       document.getElementById('gdrive-gate').classList.add('hidden');
       document.getElementById('drive-sync-label').textContent = 'מצב מקומי';
     }
 
-    function connectGoogleDrive() {
+    function connectGoogleDrive(silent = false) {
       const clientId = document.getElementById('gdrive-client-id').value.trim() || localStorage.getItem('gdrive_client_id');
       if (!clientId) {
-        setGateStatus('יש להזין Google OAuth Client ID כדי להתחבר ל-Google Drive, או לבחור בהמשך במצב מקומי.');
+        if (!silent) setGateStatus('יש להזין Google OAuth Client ID פעם אחת, או לבחור בהמשך במצב מקומי.');
         return;
       }
       localStorage.setItem('gdrive_client_id', clientId);
-      setGateStatus('טוען חיבור ל-Google Drive...');
+      localStorage.setItem('stylist_mode', 'drive');
+      if (!silent) setGateStatus('מתחבר ל-Google Drive...');
 
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.onload = () => {
+      const runAuth = () => {
         const tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: clientId,
           scope: 'https://www.googleapis.com/auth/drive.file',
           callback: async (resp) => {
             if (resp.error) {
-              setGateStatus('שגיאת התחברות: ' + resp.error);
+              if (!silent) setGateStatus('שגיאת התחברות: ' + resp.error);
               return;
             }
             driveToken = resp.access_token;
+            const exp = Date.now() + ((resp.expires_in || 3600) * 1000) - 60000;
+            localStorage.setItem('gdrive_token', driveToken);
+            localStorage.setItem('gdrive_token_exp', String(exp));
             document.getElementById('drive-sync-label').textContent = 'מחובר ל-Drive';
-            setGateStatus('מחובר! טוען את הארון וההמלצות מ-Google Drive...');
             await loadFromGoogleDrive();
             document.getElementById('gdrive-gate').classList.add('hidden');
           }
         });
-        tokenClient.requestAccessToken({ prompt: 'consent' });
+        tokenClient.requestAccessToken({ prompt: '' });
       };
-      script.onerror = () => setGateStatus('לא ניתן לטעון את Google Identity Services.');
-      document.head.appendChild(script);
+
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        runAuth();
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.onload = runAuth;
+        script.onerror = () => { if (!silent) setGateStatus('לא ניתן לטעון את שירותי Google.'); };
+        document.head.appendChild(script);
+      }
+    }
+
+    function autoInitSession() {
+      const savedClientId = localStorage.getItem('gdrive_client_id');
+      if (savedClientId) document.getElementById('gdrive-client-id').value = savedClientId;
+
+      const mode = localStorage.getItem('stylist_mode');
+      const savedToken = localStorage.getItem('gdrive_token');
+      const tokenExp = parseInt(localStorage.getItem('gdrive_token_exp') || '0', 10);
+
+      if (mode === 'local') {
+        continueLocalMode();
+        return;
+      }
+      if (savedToken && Date.now() < tokenExp) {
+        driveToken = savedToken;
+        document.getElementById('drive-sync-label').textContent = 'מחובר ל-Drive';
+        document.getElementById('gdrive-gate').classList.add('hidden');
+        loadFromGoogleDrive();
+        return;
+      }
+      if (mode === 'drive' && savedClientId) {
+        connectGoogleDrive(true);
+      }
     }
 
     async function loadFromGoogleDrive() {
@@ -842,6 +876,7 @@
     document.getElementById('season').value = state.season;
     document.getElementById('occasion').value = state.occasion;
     renderWardrobe();
+    autoInitSession();
   </script>
 </body>
 </html>
