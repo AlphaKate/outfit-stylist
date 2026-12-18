@@ -78,7 +78,24 @@
 
         <!-- Body Shape Card -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-          <h2 class="text-sm font-bold">מבנה גוף</h2>
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">מבנה גוף (מחושב אוטומטית לפי היקפים)</h2>
+            <span id="auto-shape-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--primary)]">עדכון אוטומטי</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">חזה / כתפיים (ס"מ)</span>
+              <input id="bust" type="number" min="60" max="160" value="92" oninput="calculateBodyShape()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">מותן (ס"מ)</span>
+              <input id="waist" type="number" min="50" max="150" value="70" oninput="calculateBodyShape()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+            <label class="space-y-1 block">
+              <span class="text-[var(--muted-foreground)]">ירכיים (ס"מ)</span>
+              <input id="hips" type="number" min="65" max="170" value="94" oninput="calculateBodyShape()" class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+          </div>
           <div id="body-shapes" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
             <button type="button" data-shape="hourglass" onclick="selectShape('hourglass')" class="shape-btn p-2.5 rounded-lg border border-[var(--border)] text-right hover:border-[var(--primary)] cursor-pointer">
               <div class="font-semibold">⏳ שעון חול</div>
@@ -102,6 +119,34 @@
             </button>
           </div>
           <p id="shape-tip" class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] p-2.5 rounded-lg border border-[var(--border)]"></p>
+        </div>
+      </div>
+
+      <!-- Google Docs Personal Save / Sync -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">שמירה אישית ב-Google Docs</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">הנתונים נשמרים אוטומטית בדפדפן, וניתן לגבות/לשחזר אותם מתוך Google Doc אישי שלך.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button type="button" onclick="copyForGoogleDocs()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              📋 העתק ל-Google Docs
+            </button>
+            <a href="https://docs.google.com/document/create" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold">
+              📄 פתח Google Doc חדש ↗
+            </a>
+            <button type="button" onclick="toggleImportBox()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold cursor-pointer">
+              📥 ייבוא מ-Google Docs
+            </button>
+          </div>
+        </div>
+        <div id="gdocs-status" class="text-xs text-[var(--success)] hidden"></div>
+        <div id="gdocs-import-box" class="hidden space-y-2 pt-2 border-t border-[var(--border)]">
+          <textarea id="gdocs-import-text" rows="3" placeholder="הדבק/י כאן את הטקסט או ה-JSON מתוך ה-Google Doc שלך..." class="w-full p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]"></textarea>
+          <button type="button" onclick="importFromGoogleDocs()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+            שחזר נתונים
+          </button>
         </div>
       </div>
 
@@ -302,7 +347,87 @@
     function saveProfile() {
       state.season = document.getElementById('season').value;
       state.occasion = document.getElementById('occasion').value;
+      state.height = document.getElementById('height').value;
+      state.topSize = document.getElementById('topSize').value;
+      state.bottomSize = document.getElementById('bottomSize').value;
+      state.shoeSize = document.getElementById('shoeSize').value;
+      state.bust = document.getElementById('bust').value;
+      state.waist = document.getElementById('waist').value;
+      state.hips = document.getElementById('hips').value;
       try { localStorage.setItem('stylist_state_v1', JSON.stringify(state)); } catch {}
+    }
+
+    function calculateBodyShape() {
+      const bust = parseFloat(document.getElementById('bust').value) || 0;
+      const waist = parseFloat(document.getElementById('waist').value) || 0;
+      const hips = parseFloat(document.getElementById('hips').value) || 0;
+      if (!bust || !waist || !hips) return;
+
+      let detected = 'rectangle';
+      const bustHipsDiff = Math.abs(bust - hips);
+      const waistToBust = bust - waist;
+      const waistToHips = hips - waist;
+
+      if (hips - bust >= 8) {
+        detected = 'pear';
+      } else if (bust - hips >= 8) {
+        detected = 'inverted';
+      } else if (bustHipsDiff < 8 && waistToBust >= 18 && waistToHips >= 18) {
+        detected = 'hourglass';
+      } else if (waist >= bust * 0.85 && waist >= hips * 0.85) {
+        detected = 'apple';
+      } else {
+        detected = 'rectangle';
+      }
+
+      selectShape(detected);
+    }
+
+    function copyForGoogleDocs() {
+      saveProfile();
+      const payload = JSON.stringify(state, null, 2);
+      const text = `פרופיל סטיילינג אישי\n===================\nגובה: ${state.height} ס"מ | חולצה: ${state.topSize} | מכנסיים: ${state.bottomSize} | נעליים: ${state.shoeSize}\nהיקפים: חזה ${state.bust} ס"מ, מותן ${state.waist} ס"מ, ירכיים ${state.hips} ס"מ\nמבנה גוף: ${state.shape}\nעונה: ${SEASON_LABELS[state.season]}\n\n--- נתוני גיבוי לשחזור באפליקציה (אל תמחקי) ---\n${payload}`;
+      navigator.clipboard.writeText(text).then(() => {
+        const el = document.getElementById('gdocs-status');
+        el.textContent = '✓ הנתונים הועתקו! פתחי Google Doc חדש והדביקי (Ctrl+V) לשמירה אישית.';
+        el.classList.remove('hidden');
+      });
+    }
+
+    function toggleImportBox() {
+      document.getElementById('gdocs-import-box').classList.toggle('hidden');
+    }
+
+    function importFromGoogleDocs() {
+      const raw = document.getElementById('gdocs-import-text').value;
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) {
+        alert('לא נמצאו נתוני גיבוי תקינים בטקסט שהודבק.');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(match[0]);
+        state = { ...state, ...parsed };
+        if (state.height) document.getElementById('height').value = state.height;
+        if (state.topSize) document.getElementById('topSize').value = state.topSize;
+        if (state.bottomSize) document.getElementById('bottomSize').value = state.bottomSize;
+        if (state.shoeSize) document.getElementById('shoeSize').value = state.shoeSize;
+        if (state.bust) document.getElementById('bust').value = state.bust;
+        if (state.waist) document.getElementById('waist').value = state.waist;
+        if (state.hips) document.getElementById('hips').value = state.hips;
+        if (state.season) document.getElementById('season').value = state.season;
+        if (state.occasion) document.getElementById('occasion').value = state.occasion;
+        selectShape(state.shape);
+        renderStyles();
+        renderWardrobe();
+        saveProfile();
+        document.getElementById('gdocs-import-box').classList.add('hidden');
+        const el = document.getElementById('gdocs-status');
+        el.textContent = '✓ הנתונים שוחזרו בהצלחה מתוך ה-Google Doc!';
+        el.classList.remove('hidden');
+      } catch {
+        alert('שגיאה בפענוח הנתונים.');
+      }
     }
 
     function switchTab(tabId) {
