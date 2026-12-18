@@ -65,7 +65,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.2</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.3</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -831,7 +831,7 @@
         try {
           const dataUrl = await compressFile(screenshotFile);
           const base64 = dataUrl.split(',')[1];
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -844,21 +844,27 @@
             })
           });
           const json = await res.json();
+          if (!res.ok) {
+            statusEl.textContent = 'שגיאת Gemini API: ' + (json.error?.message || res.status);
+            return;
+          }
           const txt = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
           const match = txt.match(/\[[\s\S]*\]/);
-          if (match) {
-            const items = JSON.parse(match[0]);
-            items.forEach(it => {
-              state.wardrobe.unshift({
-                id: Date.now() + Math.random(),
-                name: it.name || 'פריט מהסל',
-                cat: ['top', 'bottom', 'dress', 'outer', 'shoes'].includes(it.cat) ? it.cat : guessCategory(it.name || ''),
-                season: 'all',
-                imgStructure: dataUrl
-              });
-              added++;
-            });
+          if (!match) {
+            statusEl.textContent = 'לא זוהו פריטי לבוש בתמונה. נסי צילום מסך ברור יותר של רשימת הפריטים.';
+            return;
           }
+          const items = JSON.parse(match[0]);
+          items.forEach(it => {
+            state.wardrobe.unshift({
+              id: Date.now() + Math.random(),
+              name: it.name || 'פריט מהסל',
+              cat: ['top', 'bottom', 'dress', 'outer', 'shoes'].includes(it.cat) ? it.cat : guessCategory(it.name || ''),
+              season: 'all',
+              imgStructure: dataUrl
+            });
+            added++;
+          });
         } catch (e) {
           statusEl.textContent = 'שגיאה בניתוח התמונה: ' + e.message;
           return;
