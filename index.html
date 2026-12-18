@@ -83,7 +83,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v2.9</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.0</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -569,15 +569,19 @@
 
     function downloadBackup() {
       saveProfile();
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      const filename = `stylist-backup-${stamp}.json`;
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'stylist-backup.json';
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
       const el = document.getElementById('backup-status');
-      el.textContent = '✓ קובץ הגיבוי (stylist-backup.json) הורד בהצלחה!';
+      el.textContent = `✓ קובץ הגיבוי (${filename}) הורד בהצלחה!`;
       el.classList.remove('hidden');
     }
 
