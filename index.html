@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.6</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.7</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -150,6 +150,9 @@
       </button>
       <button data-tab="shopping" onclick="switchTab('shopping')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
         4. המלצות קנייה לפי אתר
+      </button>
+      <button data-tab="inspiration" onclick="switchTab('inspiration')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+        5. השראת לוקים (<span id="inspiration-count">0</span>)
       </button>
     </nav>
 
@@ -523,6 +526,131 @@
 
       <div id="shopping-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
+
+    <!-- TAB 5: LOOK INSPIRATION & STYLE MATCH -->
+    <section id="tab-inspiration" class="tab-panel hidden space-y-4">
+      <!-- Add Inspiration Photo Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">📸 הוספת תמונת לוק להשראה</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">העלי או הדביקי תמונות של לוקים מפינטרסט, אינסטגרם או אתרים — ותייגי מה אהבת ומה תרצי לנסות.</p>
+          </div>
+        </div>
+
+        <form id="inspiration-form" onsubmit="addInspirationItem(event)" class="space-y-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              📷 העלי תמונות לוק
+              <input id="insp-file" type="file" accept="image/*" multiple onchange="onInspFilesSelected(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="pasteInspirationPhoto()" class="px-3.5 py-2 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-semibold cursor-pointer">
+              📋 הדבק תמונה מהלוח
+            </button>
+          </div>
+
+          <div id="insp-pending-preview" class="hidden flex flex-wrap gap-2 p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"></div>
+
+          <div class="space-y-1.5">
+            <div class="font-semibold text-[var(--muted-foreground)]">תיוג הלוק:</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-insp-tag="love" onclick="selectInspFormTag('love')" class="insp-tag-btn px-3 py-1.5 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition cursor-pointer">❤️ אהבתי</button>
+              <button type="button" data-insp-tag="try" onclick="selectInspFormTag('try')" class="insp-tag-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">✨ רוצה לנסות</button>
+              <button type="button" data-insp-tag="dream" onclick="selectInspFormTag('dream')" class="insp-tag-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">🌟 לאירוע / השראה</button>
+              <button type="button" data-insp-tag="avoid" onclick="selectInspFormTag('avoid')" class="insp-tag-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">🚫 פחות הסגנון שלי</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-semibold text-[var(--muted-foreground)]">סגנון הלוק (אפשר לבחור כמה):</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-insp-style="casual" onclick="toggleInspFormStyle('casual')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">קז'ואל יומיומי</button>
+              <button type="button" data-insp-style="elegant" onclick="toggleInspFormStyle('elegant')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">אלגנטי / עבודה</button>
+              <button type="button" data-insp-style="sporty" onclick="toggleInspFormStyle('sporty')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">ספורט-אלגנט</button>
+              <button type="button" data-insp-style="boho" onclick="toggleInspFormStyle('boho')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">בוהו שיק</button>
+              <button type="button" data-insp-style="minimal" onclick="toggleInspFormStyle('minimal')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">מינימליסטי</button>
+              <button type="button" data-insp-style="evening" onclick="toggleInspFormStyle('evening')" class="insp-style-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">ערב ויציאה</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <select id="insp-season" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="all">כל העונות</option>
+              <option value="winter">❄️ חורף</option>
+              <option value="summer">☀️ קיץ</option>
+              <option value="transition">🌸 מעבר (אביב/סתיו)</option>
+            </select>
+            <input id="insp-note" type="text" placeholder="הערה קצרה (למשל: אהבתי את הגזרה / שילוב הצבעים)" class="sm:col-span-2 px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            <input id="insp-url" type="url" placeholder="לינק להשראה (Pinterest / Instagram / אתר)" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="insp-form-status" class="hidden text-xs"></div>
+            <button type="submit" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer mr-auto">
+              + שמור ללוח ההשראה
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Style-Matched Look Suggester Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-sm font-bold">✨ הצעת לוק לפי הסגנון המועדף שלך</h2>
+            <div id="style-taste-summary" class="text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="renderStyleSuggestions(true)" class="px-3.5 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
+              🔄 הצע שילובים חדשים
+            </button>
+            <button type="button" onclick="generateAiStyleSuggestion()" class="px-3.5 py-2 rounded-full border border-[var(--primary)] text-[var(--primary)] font-semibold hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">
+              🤖 הצעת סטייליסט AI מהלוקים שאהבת
+            </button>
+          </div>
+        </div>
+
+        <div id="style-suggest-pills" class="flex flex-wrap gap-1.5 text-xs">
+          <button type="button" data-suggest-style="auto" onclick="selectSuggestionStyle('auto')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition cursor-pointer">✨ אוטומטי לפי הטעם שלי</button>
+          <button type="button" data-suggest-style="casual" onclick="selectSuggestionStyle('casual')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">קז'ואל יומיומי</button>
+          <button type="button" data-suggest-style="elegant" onclick="selectSuggestionStyle('elegant')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">אלגנטי / עבודה</button>
+          <button type="button" data-suggest-style="sporty" onclick="selectSuggestionStyle('sporty')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">ספורט-אלגנט</button>
+          <button type="button" data-suggest-style="boho" onclick="selectSuggestionStyle('boho')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">בוהו שיק</button>
+          <button type="button" data-suggest-style="minimal" onclick="selectSuggestionStyle('minimal')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">מינימליסטי</button>
+          <button type="button" data-suggest-style="evening" onclick="selectSuggestionStyle('evening')" class="style-suggest-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">ערב ויציאה</button>
+        </div>
+
+        <div id="style-focus-banner" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--primary)]/50 text-xs"></div>
+        <div id="ai-style-suggestion-box" class="hidden p-3.5 rounded-xl bg-[var(--background)] border border-[var(--primary)]/40 text-xs space-y-2"></div>
+        <div id="style-suggestions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Saved Inspirations Gallery Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">🖼️ לוח ההשראה שלי</h2>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-insp-filter="all" onclick="setInspirationFilter('all')" class="insp-filter-btn px-2.5 py-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition cursor-pointer">הכל</button>
+              <button type="button" data-insp-filter="love" onclick="setInspirationFilter('love')" class="insp-filter-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">❤️ אהבתי</button>
+              <button type="button" data-insp-filter="try" onclick="setInspirationFilter('try')" class="insp-filter-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">✨ רוצה לנסות</button>
+              <button type="button" data-insp-filter="dream" onclick="setInspirationFilter('dream')" class="insp-filter-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">🌟 השראה</button>
+              <button type="button" data-insp-filter="avoid" onclick="setInspirationFilter('avoid')" class="insp-filter-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">🚫 פחות שלי</button>
+            </div>
+            <select id="insp-style-filter" onchange="renderInspirations()" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="all">כל הסגנונות</option>
+              <option value="casual">קז'ואל יומיומי</option>
+              <option value="elegant">אלגנטי / עבודה</option>
+              <option value="sporty">ספורט-אלגנט</option>
+              <option value="boho">בוהו שיק</option>
+              <option value="minimal">מינימליסטי</option>
+              <option value="evening">ערב ויציאה</option>
+            </select>
+          </div>
+        </div>
+        <div id="inspiration-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -551,6 +679,115 @@
       autumn: 'סתיו'
     };
 
+    const STYLE_LABELS = {
+      casual: 'קז׳ואל יומיומי',
+      elegant: 'אלגנטי / עבודה',
+      sporty: 'ספורט-אלגנט',
+      boho: 'בוהו שיק',
+      minimal: 'מינימליסטי',
+      evening: 'ערב ויציאה'
+    };
+
+    const INSPIRATION_TAGS = {
+      love: { label: '❤️ אהבתי', short: 'אהבתי', weight: 3 },
+      try: { label: '✨ רוצה לנסות', short: 'רוצה לנסות', weight: 2 },
+      dream: { label: '🌟 לאירוע / השראה', short: 'השראה', weight: 1 },
+      avoid: { label: '🚫 פחות הסגנון שלי', short: 'פחות שלי', weight: -2 }
+    };
+
+    const STYLE_PROFILES = {
+      casual: {
+        title: 'קז׳ואל יומיומי נינוח',
+        vibe: 'קליל, פרקטי ומאוזן ליום-יום ולסידורים',
+        palette: ['#2563eb', '#f8fafc', '#cbd5e1', '#1e293b'],
+        formula: 'טופ נוח + ג׳ינס/מכנסיים בגזרה ישרה + סניקרס נקיות',
+        keywords: /ג׳ינס|ג'ינס|jean|טופ|טי|חולצ|ריב|סניקרס|sneaker|קרדיגן|סריג|כפתורים/i,
+        preferDress: false,
+        shapeNote: {
+          hourglass: 'הדגישי מותן עם חולצה תחובה חלקית למכנסיים בגזרה גבוהה.',
+          pear: 'בחרי טופ בהיר או מעניין למעלה עם ג׳ינס כהה ורגוע למטה.',
+          apple: 'חולצה נשפכת עם צוואר V וג׳ינס ישר יאריכו את פלג הגוף.',
+          rectangle: 'שכבה עליונה קלה או חגורה דקה יוסיפו מיד הגדרה למותן.',
+          inverted: 'ג׳ינס רחב (Wide Leg) או Mom מאזנים נהדר כתפיים דומיננטיות.'
+        }
+      },
+      elegant: {
+        title: 'שיק אלגנטי ומחויט',
+        vibe: 'מראה נקי, מוקפד ומכובד לעבודה, פגישות ואירוחי בוקר',
+        palette: ['#0f172a', '#e2e8f0', '#b45309', '#475569'],
+        formula: 'חולצת כפתורים/שיפון + מכנסיים מחויטים + בלייזר מובנה',
+        keywords: /בלייזר|מחויט|כפתור|שיפון|סאטן|חצאית|מכנס|עקב|מגפ|blazer|trouser|wide leg/i,
+        preferDress: false,
+        shapeNote: {
+          hourglass: 'בלייזר מחויט בגזרה צרה או עם חגורה ישלים את הפרופורציות.',
+          pear: 'בלייזר עם כתפיים מובנות מושך את המבט למעלה ומאזן את האגן.',
+          apple: 'בלייזר פתוח מעל טופ רך בצוואר V יוצר קו אנכי מרזה ונקי.',
+          rectangle: 'ז׳קט מחויט מעל טופ תחוב למכנסיים גבוהים יוצר קימור אלגנטי.',
+          inverted: 'מכנסיים מחויטים רחבים וטופ חלק מרככים ומאזנים את קו הכתפיים.'
+        }
+      },
+      sporty: {
+        title: 'ספורט-אלגנט עכשווי',
+        vibe: 'דינמי, נוח ורענן שמתאים ליום פעיל, קפה ונסיעות',
+        palette: ['#1e293b', '#94a3b8', '#f1f5f9', '#059669'],
+        formula: 'סווטשירט/טופ ריב + ג׳ינס נוח או טייץ + סניקרס/עליונית',
+        keywords: /סניקרס|sneaker|טופ|ריב|stretch|סווטשירט|hoodie|קפוצ׳|ז׳קט|טייץ|ספורט/i,
+        preferDress: false,
+        shapeNote: {
+          hourglass: 'טופ קרוב לגוף עם ג׳ינס Stretch גבוה שומר על קו מותן ברור ונוח.',
+          pear: 'עליונית בהירה וסניקרס נקיות נותנות מראה קליל ומואר.',
+          apple: 'סווטשירט קל מעל חולצה או מכנס Stretch ישר שומרים על נוחות ואורך.',
+          rectangle: 'שילוב שכבות ספורטיבי וטופ תחוב בקדמה יוצרים עומק ועניין.',
+          inverted: 'גזרה ישרה/רחבה בחלק התחתון לצד טופ נקי ונוח.'
+        }
+      },
+      boho: {
+        title: 'בוהו שיק רך ורומנטי',
+        vibe: 'אוורירי, טבעי ומחמיא עם בדים נושמים וטקסטורות רכות',
+        palette: ['#d97706', '#fef3c7', '#78350f', '#a16207'],
+        formula: 'שמלה פרחונית/מעטפת או חולצת פשתן/שיפון נשפכת + קרדיגן',
+        keywords: /פרח|שמלה|פשתן|linen|שיפון|מעטפת|wrap|מקסי|חצאית|קרדיגן|סרוג|boho/i,
+        preferDress: true,
+        shapeNote: {
+          hourglass: 'שמלת מעטפת או חצאית עם חגורת בד רכה מדגישות את המותן בטבעיות.',
+          pear: 'בד נשפך מהחזה ומטה או חולצת בוהו מעוטרת בחלק העליון.',
+          apple: 'גזרת אמפייר או שיפון רך ונשפך מעניקים תנועה וקלילות.',
+          rectangle: 'טקסטורות רכות, וולנים וקשירת מותן יוצרים נפח רומנטי.',
+          inverted: 'חצאיות A או מקסי פרחוניות מוסיפות תנועה נשית בחלק התחתון.'
+        }
+      },
+      minimal: {
+        title: 'מינימליסטי נקי ומדויק',
+        vibe: 'פלטת צבעים רגועה, גזרות איכותיות ובלי רעש מיותר',
+        palette: ['#18181b', '#f4f4f5', '#a1a1aa', '#3f3f46'],
+        formula: 'חולצה חלקה/סריג + מכנסיים בגזרה מדויקת + מעיל/בלייזר מונוכרומטי',
+        keywords: /לבנ|לבן|שחור|שמנת|נקי|חלק|סריג|בלייזר|טרנץ|פשתן|סניקרס|wide leg/i,
+        preferDress: false,
+        shapeNote: {
+          hourglass: 'קווים נקיים בצבע אחיד עם מיקוד עדין במותן נותנים מראה יוקרתי.',
+          pear: 'סט מונוכרומטי כהה למטה עם שכבה עליונה בהירה מדגיש איזון נקי.',
+          apple: 'לוק בגוון אחיד (טון-על-טון) יוצר אורך ואלגנטיות שקטה.',
+          rectangle: 'גזרות מבניות איכותיות (בלייזר + מכנס ישר) נותנות צללית חדה.',
+          inverted: 'טופ מינימליסטי עם מכנסיים רחבים נקיים בצבע אחיד.'
+        }
+      },
+      evening: {
+        title: 'ערב ויציאה מרשימה',
+        vibe: 'מדגיש, חגיגי ומלוטש לארוחת ערב, יציאה או אירוע',
+        palette: ['#09090b', '#be123c', '#f5f5f4', '#eab308'],
+        formula: 'שמלה מחמיאה או חולצת סאטן/שיפון + בלייזר/עקב עדין',
+        keywords: /שמלה|dress|סאטן|שיפון|ערב|בלייזר|מעטפת|מגפ|עקב|חצאית|שחור|black/i,
+        preferDress: true,
+        shapeNote: {
+          hourglass: 'שמלת מעטפת או חצאית סאטן בגזרה גבוהה יחמיאו לכל קימור.',
+          pear: 'טופ ערב מודגש או מחשוף פתוח לצד שמלת A או חצאית נשפכת.',
+          apple: 'שמלת מעטפת רכה או טופ שיפון V עם מכנס כהה ועקב נמוך.',
+          rectangle: 'שמלה עם הדגשת מותן או חליפת בלייזר מרשימה.',
+          inverted: 'חצאית סאטן/מידי מתרחבת עם טופ חלק ושחור.'
+        }
+      }
+    };
+
     const DEFAULT_WARDROBE = [
       { id: 1, name: 'ג׳ינס כחול גזרה גבוהה', cat: 'bottom', season: 'all' },
       { id: 2, name: 'חולצת כפתורים לבנה', cat: 'top', season: 'all' },
@@ -572,7 +809,13 @@
       { store: 'SHEIN', item: 'מעיל טרנץ׳ קלאסי עם חגורה', cat: 'outer', season: ['winter', 'autumn'], styles: ['elegant', 'minimal'], shapes: ['hourglass', 'rectangle', 'pear'], price: '₪155', url: 'https://il.shein.com/pdsearch/trench%20coat/' },
       { store: 'רנואר', item: 'מגפונים שחורים עקב נמוך', cat: 'shoes', season: ['winter', 'autumn'], styles: ['elegant', 'casual', 'evening'], shapes: ['hourglass', 'pear', 'apple', 'rectangle', 'inverted'], price: '₪249', url: 'https://www.renuar.co.il/search?q=boots' },
       { store: 'קסטרו', item: 'חולצת פשתן אוורירית', cat: 'top', season: ['summer', 'spring'], styles: ['boho', 'casual', 'minimal'], shapes: ['apple', 'rectangle', 'inverted'], price: '₪139', url: 'https://www.castro.com/search?q=linen' },
-      { store: 'קרייזי ליין', item: 'קרדיגן ארוך סרוג', cat: 'outer', season: ['winter', 'autumn', 'spring'], styles: ['casual', 'elegant'], shapes: ['apple', 'pear', 'rectangle'], price: '₪219', url: 'https://www.crazyline.com/catalogsearch/result/?q=קרדיגן' }
+      { store: 'קרייזי ליין', item: 'קרדיגן ארוך סרוג', cat: 'outer', season: ['winter', 'autumn', 'spring'], styles: ['casual', 'elegant'], shapes: ['apple', 'pear', 'rectangle'], price: '₪219', url: 'https://www.crazyline.com/catalogsearch/result/?q=קרדיגן' },
+      { store: 'American Eagle', item: 'סווטשירט פוטר רך בגזרה נינוחה', cat: 'top', season: ['winter', 'spring', 'autumn'], styles: ['sporty', 'casual'], shapes: ['hourglass', 'pear', 'apple', 'rectangle', 'inverted'], price: '₪169', url: 'https://www.ae.com/us/en/s/sweatshirt' },
+      { store: 'Next', item: 'סניקרס אופנה לבנות נקיות', cat: 'shoes', season: ['all', 'winter', 'spring', 'summer', 'autumn'], styles: ['sporty', 'casual', 'minimal'], shapes: ['hourglass', 'pear', 'apple', 'rectangle', 'inverted'], price: '₪195', url: 'https://www.next.co.il/he/search?w=white%20trainers' },
+      { store: 'קסטרו', item: 'חצאית מידי סאטן בגזרה גבוהה', cat: 'bottom', season: ['all', 'spring', 'summer', 'autumn'], styles: ['evening', 'elegant', 'minimal'], shapes: ['hourglass', 'pear', 'inverted', 'rectangle'], price: '₪189', url: 'https://www.castro.com/search?q=satin%20skirt' },
+      { store: 'רנואר', item: 'שמלת מידי שחורה לאירוע וערב', cat: 'dress', season: ['all', 'winter', 'spring', 'summer', 'autumn'], styles: ['evening', 'elegant', 'minimal'], shapes: ['hourglass', 'pear', 'apple', 'rectangle'], price: '₪259', url: 'https://www.renuar.co.il/search?q=black%20dress' },
+      { store: 'SHEIN', item: 'חצאית מקסי בוהו אוורירית', cat: 'bottom', season: ['spring', 'summer', 'autumn'], styles: ['boho', 'casual'], shapes: ['hourglass', 'pear', 'inverted', 'apple'], price: '₪79', url: 'https://il.shein.com/pdsearch/boho%20maxi%20skirt/' },
+      { store: 'קרייזי ליין', item: 'חולצת מעטפת סאטן לערב', cat: 'top', season: ['all', 'winter', 'spring', 'autumn'], styles: ['evening', 'elegant'], shapes: ['hourglass', 'apple', 'pear'], price: '₪199', url: 'https://www.crazyline.com/catalogsearch/result/?q=סאטן' }
     ];
 
     let state = {
@@ -581,8 +824,34 @@
       season: 'winter',
       occasion: 'daily',
       selectedStore: 'all',
-      wardrobe: []
+      wardrobe: [],
+      inspirations: []
     };
+
+    function normalizeInspirations() {
+      if (!Array.isArray(state.inspirations)) {
+        state.inspirations = [];
+        return;
+      }
+      const validTags = Object.keys(INSPIRATION_TAGS);
+      const validStyles = Object.keys(STYLE_LABELS);
+      state.inspirations = state.inspirations
+        .filter(entry => entry && typeof entry === 'object' && isValidPhotoSrc(entry.img))
+        .map(entry => {
+          const styles = Array.isArray(entry.styles) ? entry.styles.filter(s => validStyles.includes(s)) : [];
+          return {
+            id: entry.id || generateItemId(),
+            img: entry.img,
+            tag: validTags.includes(entry.tag) ? entry.tag : 'love',
+            styles: styles.length ? styles : ['casual'],
+            season: ['all', 'winter', 'summer', 'transition'].includes(entry.season) ? entry.season : 'all',
+            note: typeof entry.note === 'string' ? entry.note : '',
+            url: typeof entry.url === 'string' ? entry.url : '',
+            aiSummary: typeof entry.aiSummary === 'string' ? entry.aiSummary : null,
+            createdAt: Number(entry.createdAt) || Date.now()
+          };
+        });
+    }
 
     function loadState() {
       try {
@@ -600,6 +869,7 @@
         state.wardrobe = [...DEFAULT_WARDROBE];
       }
       normalizeAllUserPhotos();
+      normalizeInspirations();
     }
 
     function escapeHtml(str) {
@@ -732,6 +1002,7 @@
           if (state.season) document.getElementById('season').value = state.season;
           if (state.occasion) document.getElementById('occasion').value = state.occasion;
           normalizeAllUserPhotos();
+          normalizeInspirations();
           selectShape(state.shape);
           renderStyles();
           renderWardrobe();
@@ -739,6 +1010,7 @@
           saveProfile();
           resetLook1StateForReload();
           syncWardrobeToOutfits(true);
+          renderInspirationTab(false);
           const el = document.getElementById('backup-status');
           el.textContent = '✓ הקונפיגורציה, הארון והתמונות שוחזרו בהצלחה!';
           el.classList.remove('hidden');
@@ -774,6 +1046,7 @@
         if (state.season) document.getElementById('season').value = state.season;
         if (state.occasion) document.getElementById('occasion').value = state.occasion;
         normalizeAllUserPhotos();
+        normalizeInspirations();
         selectShape(state.shape);
         renderStyles();
         renderWardrobe();
@@ -781,6 +1054,7 @@
         saveProfile();
         resetLook1StateForReload();
         syncWardrobeToOutfits(true);
+        renderInspirationTab(false);
         document.getElementById('gdocs-import-box').classList.add('hidden');
         const el = document.getElementById('gdocs-status');
         el.textContent = '✓ הנתונים שוחזרו בהצלחה מתוך ה-Google Doc!';
@@ -805,6 +1079,7 @@
       });
       if (tabId === 'outfits') renderOutfits(false);
       if (tabId === 'shopping') renderShopping();
+      if (tabId === 'inspiration') renderInspirationTab(false);
     }
 
     function selectShape(shape) {
@@ -818,6 +1093,13 @@
       });
       document.getElementById('shape-tip').textContent = SHAPE_TIPS[shape] || '';
       saveProfile();
+      if (changed) {
+        const inspTab = document.getElementById('tab-inspiration');
+        const sugGrid = document.getElementById('style-suggestions-grid');
+        if ((inspTab && !inspTab.classList.contains('hidden')) || (sugGrid && sugGrid.innerHTML.trim())) {
+          renderStyleSuggestions(false);
+        }
+      }
     }
 
     function toggleStyle(style) {
@@ -829,6 +1111,14 @@
       }
       renderStyles();
       saveProfile();
+      if (typeof syncInspFormControls === 'function') {
+        syncInspFormControls(typeof pendingInspImages !== 'undefined' && pendingInspImages.length === 0);
+      }
+      const inspTab = document.getElementById('tab-inspiration');
+      const sugGrid = document.getElementById('style-suggestions-grid');
+      if ((inspTab && !inspTab.classList.contains('hidden')) || (sugGrid && sugGrid.innerHTML.trim())) {
+        renderStyleSuggestions(false);
+      }
     }
 
     function renderStyles() {
@@ -2344,6 +2634,11 @@
       if (isOutfitsVisible || hasRenderedOutfits) {
         renderOutfits(false);
       }
+      const inspTab = document.getElementById('tab-inspiration');
+      const sugGrid = document.getElementById('style-suggestions-grid');
+      if (typeof renderStyleSuggestions === 'function' && ((inspTab && !inspTab.classList.contains('hidden')) || (sugGrid && sugGrid.innerHTML.trim()))) {
+        renderStyleSuggestions(false);
+      }
       if (typeof syncCalibratorUI === 'function') syncCalibratorUI();
     }
 
@@ -3066,6 +3361,701 @@
       }).join('');
     }
 
+    // ===== TAB 5: LOOK INSPIRATION & STYLE-MATCHED LOOK ENGINE =====
+    let inspFormTag = 'love';
+    let inspFormStyles = [];
+    let pendingInspImages = [];
+    let inspTagFilter = 'all';
+    let selectedSuggestionStyle = 'auto';
+    let focusedInspirationId = null;
+    let styleSuggestionSeed = 0;
+    let aiStyleBusy = false;
+
+    function syncInspFormControls(forceResetStyles = false) {
+      if (forceResetStyles) {
+        inspFormStyles = [...(state.styles && state.styles.length ? state.styles : ['casual'])];
+      }
+      document.querySelectorAll('.insp-tag-btn').forEach(btn => {
+        const active = btn.dataset.inspTag === inspFormTag;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      document.querySelectorAll('.insp-style-btn').forEach(btn => {
+        const active = inspFormStyles.includes(btn.dataset.inspStyle);
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+    }
+
+    function selectInspFormTag(tag) {
+      if (!INSPIRATION_TAGS[tag]) return;
+      inspFormTag = tag;
+      syncInspFormControls(false);
+    }
+
+    function toggleInspFormStyle(style) {
+      if (!STYLE_LABELS[style]) return;
+      const idx = inspFormStyles.indexOf(style);
+      if (idx >= 0) {
+        inspFormStyles.splice(idx, 1);
+      } else {
+        inspFormStyles.push(style);
+      }
+      syncInspFormControls(false);
+    }
+
+    function setInspFormStatus(msg, isError = false) {
+      const el = document.getElementById('insp-form-status');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('hidden', 'text-[var(--error)]', 'text-[var(--success)]', 'text-[var(--muted-foreground)]');
+      el.classList.add(isError ? 'text-[var(--error)]' : 'text-[var(--success)]');
+    }
+
+    function renderPendingInspPreview() {
+      const box = document.getElementById('insp-pending-preview');
+      if (!box) return;
+      if (!pendingInspImages.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = pendingInspImages.map((src, idx) => `
+        <div class="relative">
+          <img src="${src}" onclick="openLightbox('${src}')" class="w-16 h-20 object-cover rounded-lg border border-[var(--border)] cursor-zoom-in" title="לחצי להגדלה" />
+          <button type="button" onclick="removePendingInspImage(${idx})" title="הסר תמונה" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--error)] text-white text-[10px] flex items-center justify-center shadow cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removePendingInspImage(idx) {
+      pendingInspImages = pendingInspImages.filter((_, i) => i !== idx);
+      renderPendingInspPreview();
+    }
+
+    async function onInspFilesSelected(e) {
+      const files = Array.from((e && e.target && e.target.files) || []);
+      if (!files.length) return;
+      const compressed = await Promise.all(files.map(f => compressFile(f, 560, 0.78)));
+      const valid = compressed.filter(isValidPhotoSrc);
+      if (valid.length) {
+        pendingInspImages = [...pendingInspImages, ...valid];
+        renderPendingInspPreview();
+        setInspFormStatus(`נבחרו ${pendingInspImages.length} תמונות — בחרי תיוג וסגנון ולחצי "שמור ללוח ההשראה".`);
+      } else {
+        setInspFormStatus('לא ניתן היה לקרוא את התמונה שנבחרה.', true);
+      }
+      e.target.value = '';
+    }
+
+    async function pasteInspirationPhoto() {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        setInspFormStatus('הדבקה מהלוח אינה נתמכת בדפדפן זה. השתמשי בכפתור "העלי תמונות לוק".', true);
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        let added = 0;
+        for (const clipItem of items) {
+          const imgType = clipItem.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await clipItem.getType(imgType);
+            const dataUrl = await compressFile(blob, 560, 0.78);
+            if (isValidPhotoSrc(dataUrl)) {
+              pendingInspImages.push(dataUrl);
+              added++;
+            }
+          }
+        }
+        if (added > 0) {
+          renderPendingInspPreview();
+          setInspFormStatus('✓ התמונה הודבקה מהלוח! בחרי תיוג ושמרי ללוח ההשראה.');
+        } else {
+          setInspFormStatus('לא נמצאה תמונה בלוח. העתיקי תמונת לוק (Copy Image) ונסי שוב.', true);
+        }
+      } catch {
+        setInspFormStatus('יש לאשר גישה ללוח (Paste) כדי להדביק תמונת לוק.', true);
+      }
+    }
+
+    async function addInspirationItem(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      normalizeInspirations();
+
+      const fileEl = document.getElementById('insp-file');
+      const rawFiles = Array.from((fileEl && fileEl.files) || []);
+      if (rawFiles.length) {
+        const compressed = await Promise.all(rawFiles.map(f => compressFile(f, 560, 0.78)));
+        pendingInspImages = [...pendingInspImages, ...compressed.filter(isValidPhotoSrc)];
+        fileEl.value = '';
+      }
+
+      if (!pendingInspImages.length) {
+        setInspFormStatus('יש להעלות או להדביק לפחות תמונת לוק אחת לפני השמירה.', true);
+        return;
+      }
+
+      const season = (document.getElementById('insp-season')?.value) || 'all';
+      const note = (document.getElementById('insp-note')?.value || '').trim();
+      const url = (document.getElementById('insp-url')?.value || '').trim();
+      const styles = inspFormStyles.length ? [...inspFormStyles] : [...(state.styles && state.styles.length ? state.styles : ['casual'])];
+
+      let addedCount = 0;
+      for (const img of pendingInspImages) {
+        state.inspirations.unshift({
+          id: generateItemId(),
+          img,
+          tag: INSPIRATION_TAGS[inspFormTag] ? inspFormTag : 'love',
+          styles,
+          season,
+          note,
+          url: /^https?:\/\//i.test(url) ? url : '',
+          aiSummary: null,
+          createdAt: Date.now()
+        });
+        addedCount++;
+      }
+
+      pendingInspImages = [];
+      renderPendingInspPreview();
+      if (document.getElementById('insp-note')) document.getElementById('insp-note').value = '';
+      if (document.getElementById('insp-url')) document.getElementById('insp-url').value = '';
+      syncInspFormControls(true);
+      saveProfile();
+      renderInspirationTab(false);
+      setInspFormStatus(`✓ נוספו ${addedCount} לוקים ללוח ההשראה! ההמלצות למעלה עודכנו לפי הטעם שלך.`);
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function setInspirationFilter(tag) {
+      inspTagFilter = tag || 'all';
+      document.querySelectorAll('.insp-filter-btn').forEach(btn => {
+        const active = btn.dataset.inspFilter === inspTagFilter;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      renderInspirations();
+    }
+
+    function updateInspirationTag(id, newTag) {
+      if (!INSPIRATION_TAGS[newTag]) return;
+      normalizeInspirations();
+      const item = state.inspirations.find(i => String(i.id) === String(id));
+      if (!item) return;
+      item.tag = newTag;
+      saveProfile();
+      renderInspirationCount();
+      renderInspirations();
+      renderStyleSuggestions(false);
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function removeInspirationItem(id) {
+      normalizeInspirations();
+      state.inspirations = state.inspirations.filter(i => String(i.id) !== String(id));
+      if (String(focusedInspirationId) === String(id)) focusedInspirationId = null;
+      saveProfile();
+      renderInspirationTab(false);
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function renderInspirationCount() {
+      const el = document.getElementById('inspiration-count');
+      if (el) el.textContent = String((state.inspirations || []).length);
+    }
+
+    function renderInspirations() {
+      normalizeInspirations();
+      renderInspirationCount();
+      const gallery = document.getElementById('inspiration-gallery');
+      if (!gallery) return;
+
+      const styleFilter = document.getElementById('insp-style-filter')?.value || 'all';
+      const filtered = state.inspirations.filter(item => {
+        if (inspTagFilter !== 'all' && item.tag !== inspTagFilter) return false;
+        if (styleFilter !== 'all' && !(item.styles || []).includes(styleFilter)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        gallery.innerHTML = `<div class="col-span-full py-6 text-center text-[var(--muted-foreground)]">${state.inspirations.length ? 'אין לוקים התואמים לסינון שנבחר.' : 'לוח ההשראה שלך ריק כרגע — העלי או הדביקי תמונות של לוקים שאהבת כדי לקבל התאמות סגנון אישיות.'}</div>`;
+        return;
+      }
+
+      const tagKeys = Object.keys(INSPIRATION_TAGS);
+      gallery.innerHTML = filtered.map(item => {
+        const safeId = escapeHtml(item.id);
+        const isFocused = String(focusedInspirationId) === String(item.id);
+        const styleBadges = (item.styles || []).map(s =>
+          `<span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px]">${escapeHtml(STYLE_LABELS[s] || s)}</span>`
+        ).join('');
+        const tagPills = tagKeys.map(k => {
+          const active = item.tag === k;
+          return `<button type="button" onclick="updateInspirationTag('${safeId}', '${k}')" class="px-2 py-0.5 rounded-full text-[10px] border transition cursor-pointer ${active ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">${INSPIRATION_TAGS[k].label}</button>`;
+        }).join('');
+
+        return `
+          <div class="p-3 rounded-xl bg-[var(--background)] border ${isFocused ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/30' : 'border-[var(--border)]'} flex flex-col justify-between gap-2.5">
+            <div class="space-y-2">
+              <div class="relative">
+                <img src="${item.img}" onclick="openLightbox('${item.img}')" class="w-full h-52 object-cover rounded-xl border border-[var(--border)] cursor-zoom-in" title="לחצי להגדלה" />
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 text-white text-[10px] font-semibold">${INSPIRATION_TAGS[item.tag]?.label || ''}</span>
+              </div>
+              <div class="flex flex-wrap gap-1">${tagPills}</div>
+              <div class="flex flex-wrap items-center gap-1">
+                ${styleBadges}
+                <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--muted-foreground)]">${escapeHtml(SEASON_LABELS[item.season] || 'כל העונות')}</span>
+              </div>
+              ${item.note ? `<div class="text-[11px] text-[var(--foreground)] bg-[var(--card)] p-2 rounded-lg border border-[var(--border)]">${escapeHtml(item.note)}</div>` : ''}
+              ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="inline-block text-[11px] text-[var(--primary)] underline">קישור להשראה ↗</a>` : ''}
+              ${item.aiSummary ? `<div class="text-[11px] text-[var(--muted-foreground)] bg-[var(--card)] p-2 rounded-lg border border-[var(--primary)]/30">${escapeHtml(item.aiSummary)}</div>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--border)]">
+              <button type="button" onclick="suggestLookFromInspiration('${safeId}')" class="px-2.5 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] text-[11px] font-semibold transition cursor-pointer">
+                🪄 לוק דומה מהארון
+              </button>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="analyzeInspirationPhoto('${safeId}')" title="זהה סגנון ופרטים ב-AI" class="px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[11px] cursor-pointer">
+                  🔍 AI
+                </button>
+                <button type="button" onclick="removeInspirationItem('${safeId}')" title="מחק לוק" class="px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--error)] text-[var(--error)] text-[11px] cursor-pointer">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function computePreferredStyleScores() {
+      normalizeInspirations();
+      const allStyles = Object.keys(STYLE_LABELS);
+      const scores = {};
+      allStyles.forEach(s => { scores[s] = 0; });
+
+      const profileStyles = Array.isArray(state.styles) ? state.styles : [];
+      profileStyles.forEach(s => {
+        if (scores[s] !== undefined) scores[s] += 3;
+      });
+
+      let loveCount = 0;
+      let tryCount = 0;
+      for (const item of state.inspirations) {
+        if (item.tag === 'love') loveCount++;
+        if (item.tag === 'try') tryCount++;
+        const w = INSPIRATION_TAGS[item.tag]?.weight ?? 0;
+        (item.styles || []).forEach(s => {
+          if (scores[s] !== undefined) scores[s] += w;
+        });
+      }
+
+      const ranked = allStyles
+        .map(style => ({ style, score: scores[style] }))
+        .sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return (profileStyles.includes(b.style) ? 1 : 0) - (profileStyles.includes(a.style) ? 1 : 0);
+        });
+
+      return { ranked, loveCount, tryCount, totalCount: state.inspirations.length };
+    }
+
+    function selectSuggestionStyle(styleKey) {
+      selectedSuggestionStyle = (styleKey === 'auto' || STYLE_PROFILES[styleKey]) ? styleKey : 'auto';
+      focusedInspirationId = null;
+      document.querySelectorAll('.style-suggest-btn').forEach(btn => {
+        const active = btn.dataset.suggestStyle === selectedSuggestionStyle;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      renderStyleSuggestions(false);
+    }
+
+    function suggestLookFromInspiration(id) {
+      focusedInspirationId = id;
+      renderInspirations();
+      renderStyleSuggestions(false);
+      const grid = document.getElementById('style-suggestions-grid');
+      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function clearInspirationFocus() {
+      focusedInspirationId = null;
+      renderInspirations();
+      renderStyleSuggestions(false);
+    }
+
+    function matchWardrobeForStyle(cat, styleKey, season) {
+      const candidates = getSeasonCandidates(cat, season);
+      const profile = STYLE_PROFILES[styleKey] || STYLE_PROFILES.casual;
+      const scoreItem = (item) => {
+        let sc = 0;
+        if (profile.keywords && profile.keywords.test(item.name || '')) sc += 3;
+        if (isItemInSeason(item, season)) sc += 2;
+        if (getItemPhoto(item)) sc += 2;
+        return sc;
+      };
+      return [...candidates].sort((a, b) => scoreItem(b) - scoreItem(a));
+    }
+
+    function applySuggestedLookToLook1(topId, bottomId, outerId, dressId, shoesId, isDress) {
+      const top = findWardrobeItem(topId);
+      const bottom = findWardrobeItem(bottomId);
+      const outer = findWardrobeItem(outerId);
+      const dress = findWardrobeItem(dressId);
+      const shoes = findWardrobeItem(shoesId);
+
+      currentLook1.mode = isDress && dress ? 'dress' : 'separates';
+      if (top) { currentLook1.topId = top.id; currentLook1.showTop = true; }
+      if (bottom) { currentLook1.bottomId = bottom.id; currentLook1.showBottom = true; }
+      if (dress) { currentLook1.dressId = dress.id; currentLook1.showDress = true; }
+      if (outer) {
+        currentLook1.outerId = outer.id;
+        currentLook1.showOuter = true;
+      } else if (!isDress) {
+        currentLook1.showOuter = false;
+      }
+      if (shoes) currentLook1.shoesId = shoes.id;
+
+      look1PinnedAfterAdd = true;
+      aiTryOnStatus = '';
+      switchTab('outfits');
+      const container = document.getElementById('outfits-container');
+      if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderStyleSuggestions(randomize = false) {
+      if (randomize) styleSuggestionSeed++;
+      normalizeInspirations();
+
+      const tasteSummaryEl = document.getElementById('style-taste-summary');
+      const focusBannerEl = document.getElementById('style-focus-banner');
+      const gridEl = document.getElementById('style-suggestions-grid');
+      if (!gridEl) return;
+
+      const taste = computePreferredStyleScores();
+      const topStyle1 = taste.ranked[0]?.style || 'casual';
+      const topStyle2 = taste.ranked[1]?.style || topStyle1;
+
+      if (tasteSummaryEl) {
+        const tasteNote = taste.totalCount
+          ? `מחושב לפי ${taste.loveCount} לוקים שאהבת ו-${taste.tryCount} שסימנת לנסות`
+          : 'מוצג לפי העדפות הסגנון שהגדרת — שמרי תמונות השראה כדי לדייק עוד יותר';
+        tasteSummaryEl.textContent = `הסגנון המוביל שלך: ${STYLE_LABELS[topStyle1]}${topStyle2 !== topStyle1 ? ' ו-' + STYLE_LABELS[topStyle2] : ''} (${tasteNote})`;
+      }
+
+      const season = (document.getElementById('season')?.value) || state.season || 'winter';
+      const topSize = (document.getElementById('topSize')?.value) || state.topSize || 'M';
+      const bottomSize = (document.getElementById('bottomSize')?.value) || state.bottomSize || '38';
+      const shoeSize = (document.getElementById('shoeSize')?.value) || state.shoeSize || '39';
+
+      const focusedItem = focusedInspirationId
+        ? state.inspirations.find(i => String(i.id) === String(focusedInspirationId))
+        : null;
+
+      if (focusBannerEl) {
+        if (focusedItem) {
+          focusBannerEl.classList.remove('hidden');
+          focusBannerEl.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <img src="${focusedItem.img}" onclick="openLightbox('${focusedItem.img}')" class="w-10 h-12 object-cover rounded-lg border border-[var(--border)] cursor-zoom-in" />
+              <div>
+                <div class="font-semibold text-[var(--primary)]">התאמה בהשראת הלוק שבחרת (${INSPIRATION_TAGS[focusedItem.tag]?.short || ''})</div>
+                <div class="text-[var(--muted-foreground)]">${escapeHtml(focusedItem.note || (focusedItem.styles || []).map(s => STYLE_LABELS[s] || s).join(' • '))}</div>
+              </div>
+            </div>
+            <button type="button" onclick="clearInspirationFocus()" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">✕ חזרה להצעות כלליות</button>
+          `;
+        } else {
+          focusBannerEl.classList.add('hidden');
+          focusBannerEl.innerHTML = '';
+        }
+      }
+
+      let primaryStyle = topStyle1;
+      let secondaryStyle = topStyle2 !== topStyle1 ? topStyle2 : (taste.ranked[2]?.style || topStyle1);
+      if (focusedItem && focusedItem.styles && focusedItem.styles.length) {
+        primaryStyle = focusedItem.styles[0];
+        secondaryStyle = focusedItem.styles[1] || (topStyle1 !== primaryStyle ? topStyle1 : secondaryStyle);
+      } else if (selectedSuggestionStyle !== 'auto' && STYLE_PROFILES[selectedSuggestionStyle]) {
+        primaryStyle = selectedSuggestionStyle;
+        secondaryStyle = topStyle1 !== primaryStyle ? topStyle1 : (taste.ranked.find(r => r.style !== primaryStyle)?.style || primaryStyle);
+      }
+
+      const buildLookCard = (styleKey, variantOffset, refItem, isPrimaryBadge) => {
+        const profile = STYLE_PROFILES[styleKey] || STYLE_PROFILES.casual;
+        const tops = matchWardrobeForStyle('top', styleKey, season);
+        const bottoms = matchWardrobeForStyle('bottom', styleKey, season);
+        const outers = matchWardrobeForStyle('outer', styleKey, season);
+        const dresses = matchWardrobeForStyle('dress', styleKey, season);
+        const shoes = matchWardrobeForStyle('shoes', styleKey, season);
+
+        const pickAt = (arr, off) => (arr && arr.length ? arr[off % arr.length] : null);
+        const useDress = Boolean(profile.preferDress && dresses.length && (variantOffset % 2 === 0 || !tops.length));
+        const topItem = useDress ? null : pickAt(tops, variantOffset);
+        const bottomItem = useDress ? null : pickAt(bottoms, variantOffset);
+        const dressItem = useDress ? pickAt(dresses, variantOffset) : null;
+        const outerItem = (outers.length && (season !== 'summer' || styleKey === 'elegant')) ? pickAt(outers, variantOffset) : null;
+        const shoesItem = pickAt(shoes, variantOffset);
+
+        const shopSorted = [...STORE_CATALOG].sort((a, b) => {
+          const scoreShop = (p) =>
+            (p.styles.includes(styleKey) ? 4 : 0) +
+            (p.shapes.includes(state.shape) ? 3 : 0) +
+            ((p.season.includes('all') || p.season.includes(season)) ? 2 : 0);
+          return scoreShop(b) - scoreShop(a);
+        });
+        const buyPool = shopSorted.slice(0, Math.min(4, shopSorted.length));
+        const buyRec = buyPool[variantOffset % Math.max(1, buyPool.length)] || STORE_CATALOG[0];
+        const buyRecSize = buyRec.cat === 'bottom' ? bottomSize : buyRec.cat === 'shoes' ? shoeSize : topSize;
+
+        const inspRef = refItem || state.inspirations.find(i => (i.tag === 'love' || i.tag === 'try') && (i.styles || []).includes(styleKey));
+        const shapeAdvice = (profile.shapeNote && profile.shapeNote[state.shape]) || SHAPE_TIPS[state.shape];
+
+        const thumbs = [dressItem, topItem, bottomItem, outerItem, shoesItem]
+          .filter(Boolean)
+          .map(it => ({ it, src: getItemPhoto(it) }))
+          .filter(x => x.src);
+
+        const wardrobeLines = [
+          dressItem ? `שמלה: ${dressItem.name}` : null,
+          topItem ? `חולצה: ${topItem.name}` : null,
+          bottomItem ? `חלק תחתון: ${bottomItem.name}` : null,
+          outerItem ? `עליונית: ${outerItem.name}` : null,
+          shoesItem ? `נעליים: ${shoesItem.name}` : null
+        ].filter(Boolean);
+
+        const paletteDots = (profile.palette || []).map(c =>
+          `<span class="inline-block w-3.5 h-3.5 rounded-full border border-black/15" style="background:${c}"></span>`
+        ).join('');
+
+        return `
+          <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">${escapeHtml(profile.title)}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${escapeHtml(profile.vibe)}</div>
+                </div>
+                <span class="text-[10px] px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--primary)]/50 text-[var(--primary)] font-semibold">${isPrimaryBadge}</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                <div class="text-[11px] text-[var(--muted-foreground)]">${escapeHtml(profile.formula)}</div>
+                <div class="flex items-center gap-1 shrink-0" title="פלטת צבעים מומלצת">${paletteDots}</div>
+              </div>
+
+              ${inspRef || thumbs.length ? `
+                <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                  ${inspRef ? `
+                    <div class="shrink-0 text-center">
+                      <img src="${inspRef.img}" onclick="openLightbox('${inspRef.img}')" class="w-14 h-16 object-cover rounded-lg border-2 border-[var(--primary)] cursor-zoom-in" title="תמונת השראה שלך" />
+                      <div class="text-[9px] text-[var(--primary)] font-semibold mt-0.5">השראה</div>
+                    </div>
+                  ` : ''}
+                  ${thumbs.map(({ it, src }) => `
+                    <div class="shrink-0 text-center">
+                      <img src="${src}" onclick="openLightbox('${src}')" class="w-14 h-16 object-cover rounded-lg border border-[var(--border)] cursor-zoom-in" title="${escapeHtml(it.name)}" />
+                      <div class="text-[9px] text-[var(--muted-foreground)] max-w-[56px] truncate mt-0.5">${escapeHtml(it.name)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div class="space-y-1 text-xs">
+                <div class="font-semibold text-[var(--foreground)]">מהארון שלך:</div>
+                <ul class="space-y-0.5 text-[var(--muted-foreground)]">
+                  ${wardrobeLines.length
+                    ? wardrobeLines.map(line => `<li>• ${escapeHtml(line)}</li>`).join('')
+                    : '<li>• הוסיפי פריטים לארון כדי לקבל התאמות ישירות מהמדפים</li>'
+                  }
+                </ul>
+              </div>
+
+              <div class="p-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs flex items-center justify-between gap-2">
+                <div>
+                  <span class="font-semibold text-[var(--primary)]">שדרוג מ-${escapeHtml(buyRec.store)}:</span>
+                  <span>${escapeHtml(buyRec.item)} (מידה ${escapeHtml(buyRecSize)}, ${escapeHtml(buyRec.price)})</span>
+                </div>
+                <a href="${escapeHtml(buyRec.url)}" target="_blank" rel="noopener" class="text-[11px] text-[var(--primary)] underline shrink-0">צפי ↗</a>
+              </div>
+
+              <p class="text-[11px] text-[var(--muted-foreground)]">💡 התאמה למבנה הגוף: ${escapeHtml(shapeAdvice)}</p>
+            </div>
+
+            <button type="button" onclick="applySuggestedLookToLook1('${escapeHtml(topItem?.id || '')}', '${escapeHtml(bottomItem?.id || '')}', '${escapeHtml(outerItem?.id || '')}', '${escapeHtml(dressItem?.id || '')}', '${escapeHtml(shoesItem?.id || '')}', ${useDress})" class="w-full py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+              🪞 נסי שילוב זה עלייך בלוק 1
+            </button>
+          </div>
+        `;
+      };
+
+      const seed = styleSuggestionSeed;
+      const card1 = buildLookCard(primaryStyle, seed, focusedItem, focusedItem ? 'בהשראת התמונה' : 'הכי מתאים לטעם שלך');
+      const card2 = buildLookCard(secondaryStyle, seed + 1, null, 'סגנון משלים / גיוון');
+      gridEl.innerHTML = card1 + card2;
+    }
+
+    function renderInspirationTab(randomize = false) {
+      renderInspirationCount();
+      syncInspFormControls(false);
+      renderStyleSuggestions(randomize);
+      renderInspirations();
+    }
+
+    async function analyzeInspirationPhoto(id) {
+      normalizeInspirations();
+      const item = state.inspirations.find(i => String(i.id) === String(id));
+      if (!item) return;
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) {
+        alert('כדי לנתח תמונת השראה ב-AI, הזיני Gemini API Key בלשונית הארון (זיהוי והצעות הסגנון המיידיות עובדים בחינם ללא מפתח).');
+        return;
+      }
+      const base64 = item.img.includes(',') ? item.img.split(',')[1] : item.img;
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: `Analyze this outfit inspiration image for a woman with body shape "${state.shape}". Return ONLY a JSON object: {"styles": ["one or more from: casual, elegant, sporty, boho, minimal, evening"], "summary": "Short Hebrew breakdown (2 sentences): key pieces, color palette, and how to adapt this look for her body shape"}.` },
+                { inline_data: { mime_type: 'image/jpeg', data: base64 } }
+              ]
+            }]
+          })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert('שגיאת Gemini API: ' + (json.error?.message || res.status));
+          return;
+        }
+        const txt = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        const match = txt.match(/\{[\s\S]*\}/);
+        if (match) {
+          try {
+            const parsed = JSON.parse(match[0]);
+            const validStyles = Array.isArray(parsed.styles) ? parsed.styles.filter(s => STYLE_LABELS[s]) : [];
+            if (validStyles.length) item.styles = validStyles;
+            item.aiSummary = (parsed.summary || txt).trim();
+          } catch {
+            item.aiSummary = txt;
+          }
+        } else if (txt) {
+          item.aiSummary = txt;
+        }
+        saveProfile();
+        renderInspirationTab(false);
+        if (driveToken) syncToGoogleDrive();
+      } catch (e) {
+        alert('שגיאה בניתוח תמונת ההשראה: ' + e.message);
+      }
+    }
+
+    async function generateAiStyleSuggestion() {
+      const box = document.getElementById('ai-style-suggestion-box');
+      if (!box) return;
+      const showAiBox = (htmlContent) => {
+        box.innerHTML = htmlContent;
+        box.classList.remove('hidden');
+      };
+
+      const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      if (!geminiKey) {
+        showAiBox('<div class="text-[var(--error)] font-semibold">כדי לקבל ניתוח והצעת סטייליסט אישית מ-AI מהלוקים שאהבת, הזיני Gemini API Key בלשונית "2. הארון שלי" (ההצעות החכמות למטה עובדות בחינם ללא מפתח).</div>');
+        return;
+      }
+
+      if (aiStyleBusy) return;
+      aiStyleBusy = true;
+      showAiBox('<div class="text-[var(--muted-foreground)]">מנתח את הלוקים שאהבת ואת הארון שלך ליצירת המלצת סגנון אישית...</div>');
+
+      try {
+        normalizeInspirations();
+        const taste = computePreferredStyleScores();
+        const prioritized = [];
+        const focused = focusedInspirationId ? state.inspirations.find(i => String(i.id) === String(focusedInspirationId)) : null;
+        if (focused) prioritized.push(focused);
+        for (const it of state.inspirations) {
+          if (prioritized.length >= 3) break;
+          if ((it.tag === 'love' || it.tag === 'try') && (!focused || String(it.id) !== String(focused.id))) {
+            prioritized.push(it);
+          }
+        }
+
+        const wardrobeSummary = state.wardrobe.slice(0, 20).map(i => `${i.name} (${CAT_LABELS[i.cat] || i.cat}, ${SEASON_LABELS[i.season] || i.season})`).join('; ');
+        const preferredLabels = taste.ranked.slice(0, 3).map(r => `${STYLE_LABELS[r.style]} (${r.score})`).join(', ');
+        const season = (document.getElementById('season')?.value) || state.season || 'winter';
+        const occasion = (document.getElementById('occasion')?.value) || state.occasion || 'daily';
+
+        const parts = [{
+          text: `את סטייליסטית אופנה אישית. כתבי בעברית המלצה תמציתית ומעשית (4-6 נקודות קצרות):
+1) סיכום הסגנון והגזרות המועדפות לפי התמונות שסומנו ולפי הטעם המדורג: ${preferredLabels}.
+2) שני שילובים מדויקים מתוך הארון הקיים של המשתמשת המתאימים למבנה גוף "${state.shape}", עונה "${SEASON_LABELS[season] || season}" ומטרה "${occasion}".
+3) איזה פריט משלים אחד כדאי לשקול להוסיף בקנייה הבאה.
+הארון הקיים: ${wardrobeSummary || 'ארון בסיסי'}`
+        }];
+
+        for (const imgItem of prioritized) {
+          if (imgItem.img && imgItem.img.includes(',')) {
+            parts.push({ text: `תמונת השראה (${INSPIRATION_TAGS[imgItem.tag]?.label || ''}${imgItem.note ? ' - ' + imgItem.note : ''}):` });
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: imgItem.img.split(',')[1] } });
+          }
+        }
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showAiBox(`<div class="text-[var(--error)]">שגיאת Gemini API: ${escapeHtml(json.error?.message || String(res.status))}</div>`);
+          return;
+        }
+        const reply = (json.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        if (!reply) {
+          showAiBox('<div class="text-[var(--muted-foreground)]">לא התקבלה תשובה מהמודל הפעם.</div>');
+          return;
+        }
+        showAiBox(`
+          <div class="font-bold text-[var(--primary)]">✨ המלצת הסטייליסט האישי שלך (AI):</div>
+          <div class="whitespace-pre-line leading-relaxed text-[var(--foreground)]">${escapeHtml(reply)}</div>
+        `);
+      } catch (e) {
+        showAiBox(`<div class="text-[var(--error)]">שגיאה ביצירת הצעת AI: ${escapeHtml(e.message)}</div>`);
+      } finally {
+        aiStyleBusy = false;
+      }
+    }
+
     let driveToken = null;
     let driveFileId = null;
     const DRIVE_FILE_NAME = 'stylist_app_data.json';
@@ -3184,6 +4174,7 @@
             if (state.season) document.getElementById('season').value = state.season;
             if (state.occasion) document.getElementById('occasion').value = state.occasion;
             normalizeAllUserPhotos();
+            normalizeInspirations();
             selectShape(state.shape);
             renderStyles();
             renderWardrobe();
@@ -3191,6 +4182,7 @@
             saveProfile();
             resetLook1StateForReload();
             syncWardrobeToOutfits(true);
+            renderInspirationTab(false);
           }
         } else {
           await syncToGoogleDrive();
@@ -3305,6 +4297,8 @@
     renderStyles();
     renderWardrobe();
     renderUserPhotos();
+    renderInspirationCount();
+    syncInspFormControls(true);
     initCalibratorDrag();
     autoInitSession();
   </script>
