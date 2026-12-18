@@ -83,7 +83,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.1</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.2</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -405,6 +405,20 @@
 
     <!-- TAB 3: OUTFITS -->
     <section id="tab-outfits" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">📸 התמונות שלי להדמיה (הלבשת הדמות)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">העלי תמונה אחת או יותר של מבנה הגוף שלך — ונלביש עליה את השילובים בנוסף להדמיה הפשוטה.</p>
+          </div>
+          <label class="px-3.5 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            + העלי תמונות גוף
+            <input type="file" accept="image/*" multiple onchange="uploadUserPhotos(event)" class="hidden" />
+          </label>
+        </div>
+        <div id="user-photos-strip" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
       <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
         <div class="text-xs space-y-0.5">
           <div class="font-bold text-sm">לוקים מותאמים אישית</div>
@@ -1093,6 +1107,52 @@
       renderWardrobe();
     }
 
+    async function uploadUserPhotos(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const compressed = await Promise.all(files.map(compressFile));
+      state.userPhotos = [...(state.userPhotos || []), ...compressed.filter(Boolean)];
+      if (state.selectedUserPhotoIdx == null) state.selectedUserPhotoIdx = 0;
+      saveProfile();
+      renderUserPhotos();
+      generateOutfits();
+      e.target.value = '';
+    }
+
+    function selectUserPhoto(idx) {
+      state.selectedUserPhotoIdx = idx;
+      saveProfile();
+      renderUserPhotos();
+      generateOutfits();
+    }
+
+    function removeUserPhoto(idx) {
+      state.userPhotos = (state.userPhotos || []).filter((_, i) => i !== idx);
+      if ((state.selectedUserPhotoIdx || 0) >= state.userPhotos.length) {
+        state.selectedUserPhotoIdx = Math.max(0, state.userPhotos.length - 1);
+      }
+      saveProfile();
+      renderUserPhotos();
+      generateOutfits();
+    }
+
+    function renderUserPhotos() {
+      const strip = document.getElementById('user-photos-strip');
+      if (!strip) return;
+      const photos = state.userPhotos || [];
+      if (photos.length === 0) {
+        strip.innerHTML = '<span class="text-xs text-[var(--muted-foreground)]">עדיין לא הועלו תמונות גוף אישיות.</span>';
+        return;
+      }
+      const activeIdx = state.selectedUserPhotoIdx || 0;
+      strip.innerHTML = photos.map((src, idx) => `
+        <div class="relative group">
+          <img src="${src}" onclick="selectUserPhoto(${idx})" class="w-14 h-20 object-cover rounded-xl border-2 cursor-pointer transition ${idx === activeIdx ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/30' : 'border-[var(--border)] opacity-75 hover:opacity-100'}" title="בחרי להדמיה" />
+          <button type="button" onclick="removeUserPhoto(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--error)] text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
     function renderMannequinPreview(shape, hasOuter, topImg, bottomImg) {
       const widths = {
         hourglass: { sh: 44, w: 24, h: 44 },
@@ -1106,19 +1166,34 @@
       const topPath = `M${cx - widths.sh/2},24 L${cx + widths.sh/2},24 L${cx + widths.w/2},58 L${cx - widths.w/2},58 Z`;
       const bottomPath = `M${cx - widths.w/2},60 L${cx + widths.w/2},60 L${cx + widths.h/2},108 L${cx + 4},108 L${cx},78 L${cx - 4},108 L${cx - widths.h/2},108 Z`;
 
+      const photos = state.userPhotos || [];
+      const userPhoto = photos[state.selectedUserPhotoIdx || 0];
+
       return `
-        <div class="flex items-center justify-center gap-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-          <svg viewBox="0 0 100 120" class="w-20 h-24 shrink-0">
-            <circle cx="50" cy="12" r="7" fill="currentColor" class="text-[var(--muted-foreground)] opacity-40" />
-            <path d="${topPath}" fill="var(--primary)" opacity="0.85" />
-            ${hasOuter ? `<path d="M${cx - widths.sh/2 - 3},23 L${cx + widths.sh/2 + 3},23 L${cx + widths.w/2 + 3},62 L${cx - widths.w/2 - 3},62 Z" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-dasharray="3 2" opacity="0.6" />` : ''}
-            <path d="${bottomPath}" fill="var(--secondary)" opacity="0.85" />
-          </svg>
-          <div class="flex flex-col gap-1.5 text-[11px] text-[var(--muted-foreground)]">
-            <div class="font-semibold text-[var(--foreground)]">הדמיה על מבנה הגוף</div>
-            ${topImg ? `<img src="${topImg}" class="w-10 h-10 object-cover rounded border border-[var(--border)]" title="טופ מהארון" />` : ''}
-            ${bottomImg ? `<img src="${bottomImg}" class="w-10 h-10 object-cover rounded border border-[var(--border)]" title="תחתון מהארון" />` : ''}
+        <div class="space-y-2">
+          <div class="flex items-center justify-center gap-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <svg viewBox="0 0 100 120" class="w-20 h-24 shrink-0">
+              <circle cx="50" cy="12" r="7" fill="currentColor" class="text-[var(--muted-foreground)] opacity-40" />
+              <path d="${topPath}" fill="var(--primary)" opacity="0.85" />
+              ${hasOuter ? `<path d="M${cx - widths.sh/2 - 3},23 L${cx + widths.sh/2 + 3},23 L${cx + widths.w/2 + 3},62 L${cx - widths.w/2 - 3},62 Z" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-dasharray="3 2" opacity="0.6" />` : ''}
+              <path d="${bottomPath}" fill="var(--secondary)" opacity="0.85" />
+            </svg>
+            <div class="flex flex-col gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+              <div class="font-semibold text-[var(--foreground)]">הדמיה פשוטה</div>
+              ${topImg ? `<img src="${topImg}" onclick="openLightbox('${topImg}')" class="w-10 h-10 object-cover rounded border border-[var(--border)] cursor-zoom-in" title="טופ מהארון" />` : ''}
+              ${bottomImg ? `<img src="${bottomImg}" onclick="openLightbox('${bottomImg}')" class="w-10 h-10 object-cover rounded border border-[var(--border)] cursor-zoom-in" title="תחתון מהארון" />` : ''}
+            </div>
           </div>
+          ${userPhoto ? `
+          <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="text-[11px] font-semibold text-[var(--primary)]">🪞 הדמיה עלייך (הדמות שלך)</div>
+            <div class="relative w-32 h-48 mx-auto rounded-xl overflow-hidden border border-[var(--border)]">
+              <img src="${userPhoto}" class="w-full h-full object-cover" />
+              ${topImg ? `<img src="${topImg}" class="absolute top-[22%] left-1/2 -translate-x-1/2 w-[62%] h-[28%] object-cover rounded-lg opacity-85 shadow-md border border-white/40" />` : ''}
+              ${bottomImg ? `<img src="${bottomImg}" class="absolute top-[50%] left-1/2 -translate-x-1/2 w-[60%] h-[36%] object-cover rounded-lg opacity-85 shadow-md border border-white/40" />` : ''}
+            </div>
+          </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1473,6 +1548,7 @@
     document.getElementById('season').value = state.season;
     document.getElementById('occasion').value = state.occasion;
     renderWardrobe();
+    renderUserPhotos();
     autoInitSession();
   </script>
 </body>
