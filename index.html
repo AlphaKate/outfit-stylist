@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.10</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.11</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -1015,6 +1015,10 @@
       }
       normalizeAllUserPhotos();
       normalizeInspirations();
+      if (state.look1 && typeof state.look1 === 'object' && typeof currentLook1 === 'object') {
+        currentLook1 = { ...currentLook1, ...state.look1 };
+        look1Initialized = true;
+      }
     }
 
     function escapeHtml(str) {
@@ -1057,6 +1061,9 @@
       state.bust = document.getElementById('bust').value;
       state.waist = document.getElementById('waist').value;
       state.hips = document.getElementById('hips').value;
+      if (typeof currentLook1 === 'object' && currentLook1) {
+        state.look1 = { ...currentLook1 };
+      }
       try {
         localStorage.setItem('stylist_state_v1', JSON.stringify(state));
       } catch (err) {
@@ -4080,6 +4087,7 @@ ${itemsSummary}
       `).join('');
 
       lastTryOnLayers = { look1: look1Layers, look2: look2Layers };
+      if (look1Initialized) saveProfile();
       if (!isStylingMode) {
         redrawTryOnCanvases();
         maybeAutoDetectActivePhoto();
