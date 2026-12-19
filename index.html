@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.11</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.12</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -715,6 +715,18 @@
       inverted: 'מבנה משולש הפוך: אזני את הכתפיים עם חצאיות A, מכנסיים רחבים (Wide Leg) וגזרות עם נפח בחלק התחתון, לצד טופים נקיים ורגועים.'
     };
 
+    const SHAPE_TIPS_MALE = {
+      hourglass: 'מבנה מאוזן / אתלטי: חולצות בגזרת Slim/Tailored Fit שמדגישות את קו הכתפיים והמותן, עם מכנסי צ׳ינו או ג׳ינס בגזרה ישרה.',
+      pear: 'מבנה אגס (ירכיים רחבות): הדגש כתפיים עם בלייזרים וז׳קטים מובנים, צווארונים חדים ושכבות בחלק העליון, ומכנסיים כהים בגזרה ישרה.',
+      apple: 'מבנה תפוח (מרכז מלא): בחר קווים אנכיים, ז׳קטים פתוחים, חולצות כפתורים או פולו בגזרה ישרה (לא צמודה מדי) ומכנסיים בגזרה בינונית.',
+      rectangle: 'מבנה מלבן (קו ישר): שכבות (חולצה פתוחה מעל טי-שירט, בלייזר מובנה) מוסיפות רוחב לכתפיים ועניין למבנה הגוף.',
+      inverted: 'מבנה משולש הפוך (כתפיים רחבות / V): גזרות נקיות בחלק העליון, צווארון V או עגול רך, ומכנסיים בגזרה ישרה או משוחררת קלות לאיזון.'
+    };
+
+    function getShapeTip(shape, gender = (typeof state !== 'undefined' && state?.gender) || 'female') {
+      return (gender === 'male' ? SHAPE_TIPS_MALE[shape] : SHAPE_TIPS[shape]) || SHAPE_TIPS[shape] || '';
+    }
+
     const CAT_LABELS = {
       top: 'חולצה / טופ',
       bottom: 'מכנסיים / חצאית',
@@ -1155,12 +1167,13 @@
           if (state.occasion) document.getElementById('occasion').value = state.occasion;
           normalizeAllUserPhotos();
           normalizeInspirations();
+          resetLook1StateForReload();
+          selectGender(state.gender || 'female');
           selectShape(state.shape);
           renderStyles();
           renderWardrobe();
           renderUserPhotos();
           saveProfile();
-          resetLook1StateForReload();
           syncWardrobeToOutfits(true);
           renderInspirationTab(false);
           const el = document.getElementById('backup-status');
