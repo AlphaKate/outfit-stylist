@@ -260,6 +260,9 @@
             <button type="button" onclick="downloadBackup()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">
               ⬇️ הורד קובץ גיבוי
             </button>
+            <button type="button" onclick="updateExistingBackup()" class="px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/10 cursor-pointer">
+              🔄 עדכן קובץ גיבוי קיים
+            </button>
             <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] font-semibold cursor-pointer">
               ⬆️ טען קובץ גיבוי
               <input type="file" accept=".json,application/json" onchange="uploadBackup(event)" class="hidden" />
@@ -1130,12 +1133,20 @@
       });
     }
 
-    function downloadBackup() {
-      saveProfile();
+    let lastBackupFileHandle = null;
+
+    function buildBackupFilename(version = APP_VERSION) {
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
-      const filename = `stylist-backup-${stamp}.json`;
+      return `stylist-backup-${version}-${stamp}.json`;
+    }
+
+    function downloadBackup(customFilename = null) {
+      state.appVersion = APP_VERSION;
+      saveProfile();
+      const filename = customFilename || buildBackupFilename(APP_VERSION);
+      state.lastBackupFileName = filename;
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1144,8 +1155,63 @@
       a.click();
       URL.revokeObjectURL(url);
       const el = document.getElementById('backup-status');
-      el.textContent = `✓ קובץ הגיבוי (${filename}) הורד בהצלחה!`;
-      el.classList.remove('hidden');
+      if (el) {
+        el.textContent = `✓ קובץ הגיבוי (${filename}) הורד בהצלחה!`;
+        el.classList.remove('hidden');
+      }
+    }
+
+    async function updateExistingBackup() {
+      state.appVersion = APP_VERSION;
+      saveProfile();
+      const jsonText = JSON.stringify(state, null, 2);
+      const targetName = state.lastBackupFileName || buildBackupFilename(APP_VERSION);
+      const el = document.getElementById('backup-status');
+
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          if (!lastBackupFileHandle) {
+            lastBackupFileHandle = await window.showSaveFilePicker({
+              suggestedName: targetName,
+              types: [{ description: 'JSON Backup', accept: { 'application/json': ['.json'] } }]
+            });
+          }
+          const writable = await lastBackupFileHandle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          state.lastBackupFileName = lastBackupFileHandle.name || targetName;
+          saveProfile();
+          if (el) {
+            el.textContent = `✓ קובץ הגיבוי הקיים (${state.lastBackupFileName}) עודכן בהצלחה!`;
+            el.classList.remove('hidden');
+          }
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      downloadBackup(targetName);
+      if (el) {
+        el.textContent = `✓ נשמר קובץ גיבוי מעודכן בשם ${targetName} (ניתן להחליף את הקובץ הקיים במכשיר).`;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function checkVersionBackup() {
+      if (state.appVersion && state.appVersion !== APP_VERSION) {
+        const versionFilename = buildBackupFilename(APP_VERSION);
+        try {
+          downloadBackup(versionFilename);
+          const el = document.getElementById('backup-status');
+          if (el) {
+            el.textContent = `✓ זוהתה גרסה חדשה (${APP_VERSION}) — נשמר קובץ גיבוי אוטומטי: ${versionFilename}`;
+            el.classList.remove('hidden');
+          }
+        } catch {}
+      }
+      state.appVersion = APP_VERSION;
+      saveProfile();
     }
 
     function uploadBackup(event) {
@@ -1156,6 +1222,7 @@
         try {
           const parsed = JSON.parse(e.target.result);
           state = { ...state, ...parsed };
+          state.lastBackupFileName = file.name || state.lastBackupFileName;
           if (state.height) document.getElementById('height').value = state.height;
           if (state.topSize) document.getElementById('topSize').value = state.topSize;
           if (state.bottomSize) document.getElementById('bottomSize').value = state.bottomSize;
