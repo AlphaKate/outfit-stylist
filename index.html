@@ -1066,6 +1066,53 @@
 
     let quotaWarnedThisSession = false;
 
+    const STYLIST_DB_NAME = 'stylist_db_v1';
+    const STYLIST_DB_STORE = 'app_state';
+
+    function openStylistDB() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(STYLIST_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STYLIST_DB_STORE)) {
+            db.createObjectStore(STYLIST_DB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGetState() {
+      try {
+        const db = await openStylistDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STYLIST_DB_STORE, 'readonly');
+          const req = tx.objectStore(STYLIST_DB_STORE).get('stylist_state_v1');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function idbSaveState(data) {
+      try {
+        const db = await openStylistDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STYLIST_DB_STORE, 'readwrite');
+          tx.objectStore(STYLIST_DB_STORE).put(data, 'stylist_state_v1');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     function saveProfile() {
       state.season = document.getElementById('season').value;
       state.occasion = document.getElementById('occasion').value;
@@ -1079,13 +1126,15 @@
       if (typeof currentLook1 === 'object' && currentLook1) {
         state.look1 = { ...currentLook1 };
       }
+      idbSaveState(state);
       try {
         localStorage.setItem('stylist_state_v1', JSON.stringify(state));
       } catch (err) {
-        console.warn('saveProfile error:', err);
-        if (!quotaWarnedThisSession && err && (err.name === 'QuotaExceededError' || (err.name && err.name.includes('Quota')) || err.code === 22)) {
+        if (typeof indexedDB !== 'undefined') {
+          try { localStorage.removeItem('stylist_state_v1'); } catch {}
+        } else if (!quotaWarnedThisSession && err && (err.name === 'QuotaExceededError' || (err.name && err.name.includes('Quota')) || err.code === 22)) {
           quotaWarnedThisSession = true;
-          alert('נפח השמירה המקומי בדפדפן התמלא מהתמונות. מומלץ להוריד קובץ גיבוי (JSON) בלשונית הראשונה או למחוק פריטים/תמונות שאינם בשימוש.');
+          alert('נפח השמירה המקומי בדפדפן התמלא מהתמונות. מומלץ להוריד קובץ גיבוי (JSON) בלשונית הראשונה.');
         }
       }
     }
