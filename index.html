@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.12</span>
+          <span id="app-version-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.15</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -710,6 +710,7 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v3.15';
     const SHAPE_TIPS = {
       hourglass: 'מבנה שעון חול: הדגישי את המותן עם גזרות גבוהות, שמלות מעטפת וחגורות. הימנעי מגזרות שק רחבות שמסתירות את קו המותן.',
       pear: 'מבנה אגס: משכי תשומת לב לחלק העליון עם צווארונים מעניינים, הדפסים וז׳קטים מובנים, ושלבי מכנסיים בגזרה ישרה או מתרחבת קלות בצבעים כהים.',
@@ -979,6 +980,8 @@
     ];
 
     let state = {
+      gender: 'female',
+      appVersion: null,
       shape: 'hourglass',
       styles: ['casual', 'elegant'],
       season: 'winter',
@@ -1013,12 +1016,23 @@
         });
     }
 
+    let idbHydrated = false;
+    let idbSaveChain = Promise.resolve();
+    let lsParsedState = null;
+
     function loadState() {
+      lsParsedState = null;
       try {
         const saved = localStorage.getItem('stylist_state_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed };
+          if (parsed && parsed._storedInIdb === true) {
+            // Full state lives in IndexedDB; wait for hydrateStateFromIDB() before overwriting
+            lsParsedState = null;
+          } else if (parsed && typeof parsed === 'object') {
+            lsParsedState = parsed;
+            state = { ...state, ...parsed };
+          }
         } else {
           state.wardrobe = [...DEFAULT_WARDROBE];
         }
@@ -1084,13 +1098,13 @@
       });
     }
 
-    async function idbGetState() {
+    async function idbGetKey(key) {
       try {
         const db = await openStylistDB();
         return await new Promise((resolve, reject) => {
           const tx = db.transaction(STYLIST_DB_STORE, 'readonly');
-          const req = tx.objectStore(STYLIST_DB_STORE).get('stylist_state_v1');
-          req.onsuccess = () => resolve(req.result || null);
+          const req = tx.objectStore(STYLIST_DB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
           req.onerror = () => reject(req.error);
         });
       } catch {
@@ -1098,12 +1112,12 @@
       }
     }
 
-    async function idbSaveState(data) {
+    async function idbSaveKey(key, data) {
       try {
         const db = await openStylistDB();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(STYLIST_DB_STORE, 'readwrite');
-          tx.objectStore(STYLIST_DB_STORE).put(data, 'stylist_state_v1');
+          tx.objectStore(STYLIST_DB_STORE).put(data, key);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
@@ -1113,25 +1127,93 @@
       }
     }
 
+    function idbGetState() {
+      return idbGetKey('stylist_state_v1');
+    }
+
+    function idbSaveState(data) {
+      return idbSaveKey('stylist_state_v1', data);
+    }
+
+    async function hydrateStateFromIDB() {
+      const idbState = await idbGetState();
+      const useIdb = Boolean(
+        idbState &&
+        typeof idbState === 'object' &&
+        (
+          !lsParsedState ||
+          (idbState._updatedAt || 0) >= (lsParsedState._updatedAt || 0) ||
+          ((idbState.wardrobe && idbState.wardrobe.length) || 0) > ((lsParsedState.wardrobe && lsParsedState.wardrobe.length) || 0)
+        )
+      );
+      if (useIdb) {
+        state = { ...state, ...idbState };
+        if (!state.wardrobe || state.wardrobe.length === 0) {
+          state.wardrobe = [...DEFAULT_WARDROBE];
+        }
+        normalizeAllUserPhotos();
+        normalizeInspirations();
+        resetLook1StateForReload();
+      }
+      idbHydrated = true;
+      if (!useIdb && lsParsedState && typeof indexedDB !== 'undefined') {
+        const snapshot = JSON.parse(JSON.stringify(state));
+        idbSaveChain = idbSaveChain.then(() => idbSaveState(snapshot));
+        await idbSaveChain;
+      }
+    }
+
     function saveProfile() {
-      state.season = document.getElementById('season').value;
-      state.occasion = document.getElementById('occasion').value;
-      state.height = document.getElementById('height').value;
-      state.topSize = document.getElementById('topSize').value;
-      state.bottomSize = document.getElementById('bottomSize').value;
-      state.shoeSize = document.getElementById('shoeSize').value;
-      state.bust = document.getElementById('bust').value;
-      state.waist = document.getElementById('waist').value;
-      state.hips = document.getElementById('hips').value;
+      const readVal = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : undefined;
+      };
+      const seasonVal = readVal('season');
+      if (seasonVal !== undefined) state.season = seasonVal;
+      const occVal = readVal('occasion');
+      if (occVal !== undefined) state.occasion = occVal;
+      const heightVal = readVal('height');
+      if (heightVal !== undefined) state.height = heightVal;
+      const topSizeVal = readVal('topSize');
+      if (topSizeVal !== undefined) state.topSize = topSizeVal;
+      const bottomSizeVal = readVal('bottomSize');
+      if (bottomSizeVal !== undefined) state.bottomSize = bottomSizeVal;
+      const shoeSizeVal = readVal('shoeSize');
+      if (shoeSizeVal !== undefined) state.shoeSize = shoeSizeVal;
+      const bustVal = readVal('bust');
+      if (bustVal !== undefined) state.bust = bustVal;
+      const waistVal = readVal('waist');
+      if (waistVal !== undefined) state.waist = waistVal;
+      const hipsVal = readVal('hips');
+      if (hipsVal !== undefined) state.hips = hipsVal;
       if (typeof currentLook1 === 'object' && currentLook1) {
         state.look1 = { ...currentLook1 };
       }
-      idbSaveState(state);
+      if (!idbHydrated) return;
+      state._updatedAt = Date.now();
+      const updatedAt = state._updatedAt;
+      let serialized = null;
+      let snapshot = state;
       try {
-        localStorage.setItem('stylist_state_v1', JSON.stringify(state));
+        serialized = JSON.stringify(state);
+        snapshot = JSON.parse(serialized);
+      } catch {}
+      const savePromise = idbSaveChain.then(() => idbSaveState(snapshot));
+      idbSaveChain = savePromise;
+      try {
+        localStorage.setItem('stylist_state_v1', serialized !== null ? serialized : JSON.stringify(state));
       } catch (err) {
         if (typeof indexedDB !== 'undefined') {
-          try { localStorage.removeItem('stylist_state_v1'); } catch {}
+          savePromise.then((ok) => {
+            if (ok) {
+              try {
+                localStorage.setItem('stylist_state_v1', JSON.stringify({ _storedInIdb: true, _updatedAt: updatedAt }));
+              } catch {}
+            } else if (!quotaWarnedThisSession) {
+              quotaWarnedThisSession = true;
+              alert('נפח השמירה המקומי בדפדפן התמלא מהתמונות. מומלץ להוריד קובץ גיבוי (JSON) בלשונית הראשונה.');
+            }
+          });
         } else if (!quotaWarnedThisSession && err && (err.name === 'QuotaExceededError' || (err.name && err.name.includes('Quota')) || err.code === 22)) {
           quotaWarnedThisSession = true;
           alert('נפח השמירה המקומי בדפדפן התמלא מהתמונות. מומלץ להוריד קובץ גיבוי (JSON) בלשונית הראשונה.');
@@ -1192,29 +1274,49 @@
     }
 
     function downloadBackup(customFilename = null) {
-      state.appVersion = APP_VERSION;
-      saveProfile();
-      const filename = customFilename || buildBackupFilename(APP_VERSION);
-      state.lastBackupFileName = filename;
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
       const el = document.getElementById('backup-status');
-      if (el) {
-        el.textContent = `✓ קובץ הגיבוי (${filename}) הורד בהצלחה!`;
-        el.classList.remove('hidden');
+      try {
+        state.appVersion = APP_VERSION;
+        const filename = customFilename || buildBackupFilename(APP_VERSION);
+        state.lastBackupFileName = filename;
+        saveProfile();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        if (document.body && typeof document.body.appendChild === 'function') {
+          document.body.appendChild(a);
+        }
+        a.click();
+        if (typeof a.remove === 'function') a.remove();
+        setTimeout(() => {
+          try { URL.revokeObjectURL(url); } catch {}
+        }, 5000);
+        if (el) {
+          el.textContent = `✓ קובץ הגיבוי (${filename}) הורד בהצלחה!`;
+          el.classList.remove('hidden');
+        }
+        return true;
+      } catch (err) {
+        if (el) {
+          el.textContent = `שגיאה בהורדת קובץ הגיבוי: ${err && err.message ? err.message : 'שגיאה לא ידועה'}`;
+          el.classList.remove('hidden');
+        }
+        return false;
       }
     }
 
     async function updateExistingBackup() {
       state.appVersion = APP_VERSION;
+      const sameVersionFile = state.lastBackupFileName && state.lastBackupFileName.includes(APP_VERSION);
+      const targetName = sameVersionFile ? state.lastBackupFileName : buildBackupFilename(APP_VERSION);
+      if (!sameVersionFile) {
+        lastBackupFileHandle = null;
+      }
+      state.lastBackupFileName = targetName;
       saveProfile();
       const jsonText = JSON.stringify(state, null, 2);
-      const targetName = state.lastBackupFileName || buildBackupFilename(APP_VERSION);
       const el = document.getElementById('backup-status');
 
       if (typeof window.showSaveFilePicker === 'function') {
@@ -1231,7 +1333,7 @@
           state.lastBackupFileName = lastBackupFileHandle.name || targetName;
           saveProfile();
           if (el) {
-            el.textContent = `✓ קובץ הגיבוי הקיים (${state.lastBackupFileName}) עודכן בהצלחה!`;
+            el.textContent = `✓ קובץ הגיבוי (${state.lastBackupFileName}) עודכן בהצלחה!`;
             el.classList.remove('hidden');
           }
           return;
@@ -1240,24 +1342,33 @@
         }
       }
 
-      downloadBackup(targetName);
-      if (el) {
-        el.textContent = `✓ נשמר קובץ גיבוי מעודכן בשם ${targetName} (ניתן להחליף את הקובץ הקיים במכשיר).`;
+      const ok = downloadBackup(targetName);
+      if (ok && el) {
+        el.textContent = sameVersionFile
+          ? `✓ נשמר קובץ גיבוי מעודכן בשם ${targetName} (ניתן להחליף את הקובץ הקיים במכשיר).`
+          : `✓ הגרסה התעדכנה ל-${APP_VERSION} — נשמר קובץ גיבוי חדש לפי מספר הגרסה: ${targetName}`;
         el.classList.remove('hidden');
       }
     }
 
     function checkVersionBackup() {
-      if (state.appVersion && state.appVersion !== APP_VERSION) {
-        const versionFilename = buildBackupFilename(APP_VERSION);
+      const prevVersion = state.appVersion;
+      if (prevVersion && prevVersion !== APP_VERSION) {
+        const archiveKey = `stylist_backup_${prevVersion}`;
         try {
-          downloadBackup(versionFilename);
-          const el = document.getElementById('backup-status');
-          if (el) {
-            el.textContent = `✓ זוהתה גרסה חדשה (${APP_VERSION}) — נשמר קובץ גיבוי אוטומטי: ${versionFilename}`;
-            el.classList.remove('hidden');
-          }
+          const prevSnapshot = JSON.parse(JSON.stringify(state));
+          idbSaveKey(archiveKey, prevSnapshot);
         } catch {}
+        const versionFilename = buildBackupFilename(APP_VERSION);
+        state.appVersion = APP_VERSION;
+        saveProfile();
+        try { downloadBackup(versionFilename); } catch {}
+        const el = document.getElementById('backup-status');
+        if (el) {
+          el.innerHTML = `✓ זוהתה גרסה חדשה (<strong>${escapeHtml(prevVersion)} → ${escapeHtml(APP_VERSION)}</strong>) — נשמר גיבוי אוטומטי באחסון הפנימי (<span class="font-mono">${escapeHtml(archiveKey)}</span>). <button type="button" onclick="downloadBackup('${escapeHtml(versionFilename)}')" class="underline font-semibold text-[var(--primary)] cursor-pointer mr-1">⬇️ הורידי קובץ גיבוי ל-${escapeHtml(APP_VERSION)}</button>`;
+          el.classList.remove('hidden');
+        }
+        return;
       }
       state.appVersion = APP_VERSION;
       saveProfile();
@@ -1328,12 +1439,13 @@
         if (state.occasion) document.getElementById('occasion').value = state.occasion;
         normalizeAllUserPhotos();
         normalizeInspirations();
+        resetLook1StateForReload();
+        selectGender(state.gender || 'female');
         selectShape(state.shape);
         renderStyles();
         renderWardrobe();
         renderUserPhotos();
         saveProfile();
-        resetLook1StateForReload();
         syncWardrobeToOutfits(true);
         renderInspirationTab(false);
         document.getElementById('gdocs-import-box').classList.add('hidden');
@@ -1455,13 +1567,13 @@
 
     function readCompressedImage(inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
-      return compressFile(file, 640, 0.82);
+      return compressFile(file, 600, 0.76);
     }
 
     async function updateItemPhoto(id, field, inputEl) {
       const file = inputEl.files && inputEl.files[0];
       if (!file) return;
-      const dataUrl = await compressFile(file, 640, 0.82);
+      const dataUrl = await compressFile(file, 600, 0.76);
       const item = findWardrobeItem(id);
       if (item && dataUrl) {
         item[field] = dataUrl;
@@ -1477,7 +1589,7 @@
     async function addExtraItemPhotos(id, inputEl) {
       const files = Array.from(inputEl.files || []);
       if (!files.length) return;
-      const compressed = await Promise.all(files.map(f => compressFile(f, 640, 0.82)));
+      const compressed = await Promise.all(files.map(f => compressFile(f, 600, 0.76)));
       const item = findWardrobeItem(id);
       if (item) {
         item.extraImages = [...(item.extraImages || []), ...compressed.filter(Boolean)];
@@ -1512,7 +1624,7 @@
           const imgType = clipItem.types.find(t => t.startsWith('image/'));
           if (imgType) {
             const blob = await clipItem.getType(imgType);
-            const dataUrl = await compressFile(blob, 640, 0.82);
+            const dataUrl = await compressFile(blob, 600, 0.76);
             const item = findWardrobeItem(id);
             if (item && dataUrl) {
               item[field] = dataUrl;
@@ -1569,7 +1681,7 @@
           const imgType = clipItem.types.find(t => t.startsWith('image/'));
           if (imgType) {
             const blob = await clipItem.getType(imgType);
-            const dataUrl = await compressFile(blob, 640, 0.82);
+            const dataUrl = await compressFile(blob, 600, 0.76);
             const item = findWardrobeItem(id);
             if (item && dataUrl) {
               if (!item.imgStructure) item.imgStructure = dataUrl;
@@ -1718,7 +1830,7 @@
         readCompressedImage(document.getElementById('img-wb')),
         readCompressedImage(document.getElementById('img-texture')),
         readCompressedImage(document.getElementById('img-structure')),
-        ...extraFiles.map(f => compressFile(f, 640, 0.82))
+        ...extraFiles.map(f => compressFile(f, 600, 0.76))
       ]);
       const pickedColor = document.getElementById('item-color')?.value || '';
       const pickedFabric = document.getElementById('item-fabric')?.value || '';
@@ -2907,12 +3019,17 @@
     }
 
     function resetLook1StateForReload() {
-      currentLook1.topId = null;
-      currentLook1.bottomId = null;
-      currentLook1.outerId = null;
-      currentLook1.dressId = null;
-      currentLook1.shoesId = null;
-      look1Initialized = false;
+      if (state.look1 && typeof state.look1 === 'object') {
+        currentLook1 = { ...currentLook1, ...state.look1 };
+        look1Initialized = true;
+      } else {
+        currentLook1.topId = null;
+        currentLook1.bottomId = null;
+        currentLook1.outerId = null;
+        currentLook1.dressId = null;
+        currentLook1.shoesId = null;
+        look1Initialized = false;
+      }
       look1PinnedAfterAdd = false;
       garmentCanvasCache.clear();
       currentOutfitsCache = null;
@@ -5081,12 +5198,13 @@ ${itemsSummary}
             if (state.occasion) document.getElementById('occasion').value = state.occasion;
             normalizeAllUserPhotos();
             normalizeInspirations();
+            resetLook1StateForReload();
+            selectGender(state.gender || 'female');
             selectShape(state.shape);
             renderStyles();
             renderWardrobe();
             renderUserPhotos();
             saveProfile();
-            resetLook1StateForReload();
             syncWardrobeToOutfits(true);
             renderInspirationTab(false);
           }
@@ -5188,25 +5306,33 @@ ${itemsSummary}
     }
 
     // Init
-    loadDisplaySettings();
-    loadState();
-    if (state.height) document.getElementById('height').value = state.height;
-    if (state.topSize) document.getElementById('topSize').value = state.topSize;
-    if (state.bottomSize) document.getElementById('bottomSize').value = state.bottomSize;
-    if (state.shoeSize) document.getElementById('shoeSize').value = state.shoeSize;
-    if (state.bust) document.getElementById('bust').value = state.bust;
-    if (state.waist) document.getElementById('waist').value = state.waist;
-    if (state.hips) document.getElementById('hips').value = state.hips;
-    if (state.season) document.getElementById('season').value = state.season;
-    if (state.occasion) document.getElementById('occasion').value = state.occasion;
-    selectShape(state.shape);
-    renderStyles();
-    renderWardrobe();
-    renderUserPhotos();
-    renderInspirationCount();
-    syncInspFormControls(true);
-    initCalibratorDrag();
-    autoInitSession();
+    async function initApp() {
+      const versionBadge = document.getElementById('app-version-badge');
+      if (versionBadge) versionBadge.textContent = APP_VERSION;
+      loadDisplaySettings();
+      loadState();
+      await hydrateStateFromIDB();
+      if (state.height) document.getElementById('height').value = state.height;
+      if (state.topSize) document.getElementById('topSize').value = state.topSize;
+      if (state.bottomSize) document.getElementById('bottomSize').value = state.bottomSize;
+      if (state.shoeSize) document.getElementById('shoeSize').value = state.shoeSize;
+      if (state.bust) document.getElementById('bust').value = state.bust;
+      if (state.waist) document.getElementById('waist').value = state.waist;
+      if (state.hips) document.getElementById('hips').value = state.hips;
+      if (state.season) document.getElementById('season').value = state.season;
+      if (state.occasion) document.getElementById('occasion').value = state.occasion;
+      selectGender(state.gender || 'female');
+      selectShape(state.shape);
+      renderStyles();
+      renderWardrobe();
+      renderUserPhotos();
+      renderInspirationCount();
+      syncInspFormControls(true);
+      initCalibratorDrag();
+      checkVersionBackup();
+      autoInitSession();
+    }
+    const appReadyPromise = initApp();
   </script>
 </body>
 </html>
