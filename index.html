@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span id="app-version-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.15</span>
+          <span id="app-version-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.16</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -153,6 +153,9 @@
       </button>
       <button data-tab="inspiration" onclick="switchTab('inspiration')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
         5. השראת לוקים (<span id="inspiration-count">0</span>)
+      </button>
+      <button data-tab="ready-looks" onclick="switchTab('ready-looks')" class="tab-btn px-4 py-2 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+        6. המלצות מוכנות (<span id="ready-looks-count">0</span>)
       </button>
     </nav>
 
@@ -707,10 +710,81 @@
         <div id="inspiration-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
       </div>
     </section>
+
+    <!-- TAB 6: READY LOOKS STUDIO & GALLERY -->
+    <section id="tab-ready-looks" class="tab-panel hidden space-y-4">
+      <!-- Card 1: Studio Generator -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-sm font-bold">🎨 סטודיו יצירת תמונה שלי עם פריט נבחר + התאמות מהארון</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">1) בחרי פריט בסיס ותמונה שלך • 2) עברי על כל האופציות המתאימות מהארון לפי צבע, בד וטקסטורה • 3) לחצי על "ייצר תמונה" — והתוצאה תישמר אוטומטית בגלריית המלצות מוכנות למטה.</p>
+        </div>
+
+        <!-- Step 1: Anchor Item + User Photo -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="font-bold text-[var(--primary)]">1. בחרי פריט בסיס מהארון (עוגן)</div>
+            <select id="studio-anchor-select" onchange="selectStudioAnchor(this.value)" class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] text-xs"></select>
+            <div id="studio-anchor-strip" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-[var(--primary)]">2. בחרי תמונת גוף שלך להלבשה</div>
+              <label class="px-2.5 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] bg-[var(--card)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] text-[11px] font-semibold transition cursor-pointer">
+                + העלי תמונה שלך
+                <input type="file" accept="image/*" multiple onchange="uploadUserPhotosFromStudio(event)" class="hidden" />
+              </label>
+            </div>
+            <div id="studio-user-photo-bar" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Step 2: ALL Matching Wardrobe Options BEFORE Generation -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-bold text-[var(--foreground)]">3. כל האופציות המתאימות מהארון (צבע, בד, טקסטורה ועונה) — בחרי לפני הייצור:</h3>
+          </div>
+          <div id="studio-matches-container" class="space-y-3"></div>
+        </div>
+
+        <!-- Step 3: Summary + Generation Mode + Generate Button -->
+        <div class="space-y-3 pt-2 border-t border-[var(--border)]">
+          <div id="studio-summary-bar" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold">שיטת ייצור:</span>
+              <button type="button" data-gen-mode="ai" onclick="setStudioGenMode('ai')" class="studio-gen-mode-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold transition cursor-pointer">
+                ✨ הדמיית AI ריאליסטית
+              </button>
+              <button type="button" data-gen-mode="local" onclick="setStudioGenMode('local')" class="studio-gen-mode-btn px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] font-semibold transition cursor-pointer">
+                🪞 הדמיה מיידית על התמונה (חינם)
+              </button>
+            </div>
+            <button id="btn-generate-ready-look" type="button" onclick="generateReadyLookImage()" class="px-5 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shadow hover:opacity-90 transition cursor-pointer">
+              🎨 ייצר תמונה שלי והוסף להמלצות מוכנות
+            </button>
+          </div>
+          <div id="studio-status" class="hidden text-xs p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"></div>
+        </div>
+      </div>
+
+      <!-- Card 2: Ready Looks Gallery -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">✅ גלריית המלצות מוכנות (<span id="ready-looks-gallery-count">0</span>)</h2>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button type="button" data-ready-filter="all" onclick="setReadyLooksFilter('all')" class="ready-looks-filter-btn px-3 py-1 rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold transition cursor-pointer">הכל</button>
+            <button type="button" data-ready-filter="favorite" onclick="setReadyLooksFilter('favorite')" class="ready-looks-filter-btn px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] transition cursor-pointer">❤️ מועדפים</button>
+          </div>
+        </div>
+        <div id="ready-looks-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs"></div>
+      </div>
+    </section>
   </div>
 
   <script>
-    const APP_VERSION = 'v3.15';
+    const APP_VERSION = 'v3.16';
     const SHAPE_TIPS = {
       hourglass: 'מבנה שעון חול: הדגישי את המותן עם גזרות גבוהות, שמלות מעטפת וחגורות. הימנעי מגזרות שק רחבות שמסתירות את קו המותן.',
       pear: 'מבנה אגס: משכי תשומת לב לחלק העליון עם צווארונים מעניינים, הדפסים וז׳קטים מובנים, ושלבי מכנסיים בגזרה ישרה או מתרחבת קלות בצבעים כהים.',
@@ -988,7 +1062,8 @@
       occasion: 'daily',
       selectedStore: 'all',
       wardrobe: [],
-      inspirations: []
+      inspirations: [],
+      readyLooks: []
     };
 
     function normalizeInspirations() {
@@ -1014,6 +1089,28 @@
             createdAt: Number(entry.createdAt) || Date.now()
           };
         });
+    }
+
+    function normalizeReadyLooks() {
+      if (!Array.isArray(state.readyLooks)) {
+        state.readyLooks = [];
+        return;
+      }
+      state.readyLooks = state.readyLooks
+        .filter(entry => entry && typeof entry === 'object' && isValidPhotoSrc(entry.img))
+        .map(entry => ({
+          id: entry.id || generateItemId(),
+          img: entry.img,
+          method: entry.method === 'ai' ? 'ai' : 'local',
+          anchorId: entry.anchorId ?? null,
+          itemIds: (entry.itemIds && typeof entry.itemIds === 'object') ? entry.itemIds : {},
+          itemSnapshots: Array.isArray(entry.itemSnapshots) ? entry.itemSnapshots : [],
+          harmonyScore: Number(entry.harmonyScore) || 0,
+          harmonyReason: typeof entry.harmonyReason === 'string' ? entry.harmonyReason : '',
+          quickChips: Array.isArray(entry.quickChips) ? entry.quickChips : [],
+          favorite: Boolean(entry.favorite),
+          createdAt: Number(entry.createdAt) || Date.now()
+        }));
     }
 
     let idbHydrated = false;
@@ -1044,6 +1141,7 @@
       }
       normalizeAllUserPhotos();
       normalizeInspirations();
+      normalizeReadyLooks();
       if (state.look1 && typeof state.look1 === 'object' && typeof currentLook1 === 'object') {
         currentLook1 = { ...currentLook1, ...state.look1 };
         look1Initialized = true;
@@ -1153,6 +1251,7 @@
         }
         normalizeAllUserPhotos();
         normalizeInspirations();
+        normalizeReadyLooks();
         resetLook1StateForReload();
       }
       idbHydrated = true;
@@ -1394,6 +1493,7 @@
           if (state.occasion) document.getElementById('occasion').value = state.occasion;
           normalizeAllUserPhotos();
           normalizeInspirations();
+          normalizeReadyLooks();
           resetLook1StateForReload();
           selectGender(state.gender || 'female');
           selectShape(state.shape);
@@ -1403,6 +1503,7 @@
           saveProfile();
           syncWardrobeToOutfits(true);
           renderInspirationTab(false);
+          renderReadyLooksTab();
           const el = document.getElementById('backup-status');
           el.textContent = '✓ הקונפיגורציה, הארון והתמונות שוחזרו בהצלחה!';
           el.classList.remove('hidden');
@@ -1439,6 +1540,7 @@
         if (state.occasion) document.getElementById('occasion').value = state.occasion;
         normalizeAllUserPhotos();
         normalizeInspirations();
+        normalizeReadyLooks();
         resetLook1StateForReload();
         selectGender(state.gender || 'female');
         selectShape(state.shape);
@@ -1448,6 +1550,7 @@
         saveProfile();
         syncWardrobeToOutfits(true);
         renderInspirationTab(false);
+        renderReadyLooksTab();
         document.getElementById('gdocs-import-box').classList.add('hidden');
         const el = document.getElementById('gdocs-status');
         el.textContent = '✓ הנתונים שוחזרו בהצלחה מתוך ה-Google Doc!';
@@ -1473,6 +1576,7 @@
       if (tabId === 'outfits') renderOutfits(false);
       if (tabId === 'shopping') renderShopping();
       if (tabId === 'inspiration') renderInspirationTab(false);
+      if (tabId === 'ready-looks') renderReadyLooksTab();
     }
 
     function selectGender(gender) {
@@ -1763,7 +1867,8 @@
               </div>
               ${showDetails && item.details ? `<div class="mt-1.5 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">${escapeHtml(item.details)}</div>` : ''}
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex flex-wrap items-center gap-1 shrink-0">
+              <button type="button" onclick="openReadyLookStudioForItem('${safeId}')" title="ייצר תמונה שלי עם פריט זה והתאמות מהארון" class="text-[11px] px-2 py-1 rounded-full border border-[var(--primary)]/60 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">🎨 צור תמונה</button>
               <button type="button" onclick="tryWardrobeItemInLook('${safeId}')" title="נסי פריט זה בלוק" class="text-[11px] px-2 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">✨ בלוק</button>
               <button type="button" onclick="removeWardrobeItem('${safeId}')" title="מחק מהארון" class="text-[11px] px-2 py-1 rounded-full border border-[var(--border)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition cursor-pointer">🗑️ מחק</button>
             </div>
@@ -5198,6 +5303,7 @@ ${itemsSummary}
             if (state.occasion) document.getElementById('occasion').value = state.occasion;
             normalizeAllUserPhotos();
             normalizeInspirations();
+            normalizeReadyLooks();
             resetLook1StateForReload();
             selectGender(state.gender || 'female');
             selectShape(state.shape);
@@ -5207,6 +5313,7 @@ ${itemsSummary}
             saveProfile();
             syncWardrobeToOutfits(true);
             renderInspirationTab(false);
+            renderReadyLooksTab();
           }
         } else {
           await syncToGoogleDrive();
@@ -5305,6 +5412,790 @@ ${itemsSummary}
       applyDisplaySettings();
     }
 
+    // ================== TAB 6: READY LOOKS STUDIO & GALLERY ==================
+    let studioAnchorId = null;
+    let studioSelectedByCat = {};
+    let studioGenMode = null;
+    let studioGenerating = false;
+    let readyLooksFilter = 'all';
+
+    function getComplementaryCategories(anchorCat) {
+      if (anchorCat === 'top') return ['bottom', 'outer', 'shoes'];
+      if (anchorCat === 'bottom') return ['top', 'outer', 'shoes'];
+      if (anchorCat === 'outer') return ['top', 'bottom', 'shoes'];
+      if (anchorCat === 'dress') return ['outer', 'shoes'];
+      if (anchorCat === 'shoes') return ['top', 'bottom', 'outer'];
+      return ['top', 'bottom', 'outer', 'shoes'];
+    }
+
+    function scoreItemPairCompatibility(anchorItem, candidateItem, season) {
+      const a = inferItemAttributes(anchorItem);
+      const c = inferItemAttributes(candidateItem);
+      let score = 0;
+      const reasons = [];
+
+      // Color harmony
+      if (a.color.family === 'neutral' || c.color.family === 'neutral') {
+        score += 3;
+        reasons.push(c.color.family === 'neutral' ? `צבע ${c.color.label} ניטרלי ומאזן` : `מתחבר בקלות ל${a.color.label}`);
+      } else if (c.color.family === 'denim' || a.color.family === 'denim') {
+        score += 3;
+        reasons.push('בסיס דנים שמשתלב הרמונית');
+      }
+      if ((a.colorKey === 'white' || a.colorKey === 'beige') && (c.colorKey === 'black' || c.colorKey === 'blue')) {
+        score += 3;
+        reasons.push('ניגוד קלאסי ונקי');
+      } else if ((c.colorKey === 'white' || c.colorKey === 'beige') && (a.colorKey === 'black' || a.colorKey === 'blue')) {
+        score += 3;
+        reasons.push('ניגוד קלאסי ונקי');
+      } else if (a.colorKey === c.colorKey && a.colorKey !== 'print') {
+        score += 3;
+        reasons.push('חיבור מונוכרומטי אלגנטי');
+      }
+      if (a.colorKey === 'print' && c.colorKey === 'print') {
+        score -= 4;
+        reasons.push('שני הדפסים — שילוב נועז');
+      }
+
+      // Fabric & texture balance
+      if (
+        (a.fabric.weight === 'structured' && c.fabric.weight !== 'structured') ||
+        (c.fabric.weight === 'structured' && a.fabric.weight !== 'structured')
+      ) {
+        score += 4;
+        reasons.push('איזון מוצלח בין בד מובנה לרך');
+      }
+      if (a.textureKey !== c.textureKey) {
+        score += 3;
+        reasons.push(`ניגוד טקסטורות (${c.texture.label})`);
+      }
+      if (a.fabric.weight === c.fabric.weight && a.fabric.weight !== 'structured') {
+        score += 1;
+      }
+      if (a.textureKey === 'chunky' && c.textureKey === 'chunky') {
+        score -= 3;
+        reasons.push('שתי טקסטורות עבות יחד');
+      }
+
+      // Season & photo bonus
+      if (isItemInSeason(candidateItem, season)) score += 2;
+      if (getItemPhoto(candidateItem)) score += 2;
+
+      const percent = clampVal(Math.round(58 + score * 2.8), 55, 99);
+      const uniqueReasons = [...new Set(reasons)];
+      return {
+        item: candidateItem,
+        score,
+        percent,
+        attrs: c,
+        reasonText: uniqueReasons.slice(0, 2).join(' · ') || `שילוב נעים עם ${a.color.label}`
+      };
+    }
+
+    function getStudioMatchesForAnchor(anchorItem, season) {
+      if (!anchorItem) return [];
+      const cats = getComplementaryCategories(anchorItem.cat);
+      return cats
+        .map(cat => {
+          const candidates = state.wardrobe.filter(it => it.cat === cat && String(it.id) !== String(anchorItem.id));
+          if (!candidates.length) return null;
+          const options = candidates
+            .map(cand => scoreItemPairCompatibility(anchorItem, cand, season))
+            .sort((x, y) => y.score - x.score);
+          return {
+            cat,
+            label: CAT_LABELS[cat] || cat,
+            options
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function setStudioStatus(msg, isError = false, allowHtml = false) {
+      const el = document.getElementById('studio-status');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      el.classList.remove('hidden');
+      el.classList.toggle('text-[var(--error)]', Boolean(isError));
+      el.classList.toggle('border-[var(--error)]/40', Boolean(isError));
+      el.classList.toggle('text-[var(--foreground)]', !isError);
+      if (allowHtml) el.innerHTML = msg;
+      else el.textContent = msg;
+    }
+
+    function getEffectiveStudioGenMode() {
+      if (studioGenMode === 'ai' || studioGenMode === 'local') return studioGenMode;
+      const savedKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+      return savedKey ? 'ai' : 'local';
+    }
+
+    function setStudioGenMode(mode) {
+      studioGenMode = mode === 'ai' ? 'ai' : 'local';
+      updateStudioGenModeUI();
+    }
+
+    function updateStudioGenModeUI() {
+      const mode = getEffectiveStudioGenMode();
+      document.querySelectorAll('.studio-gen-mode-btn').forEach(btn => {
+        const active = btn.dataset.genMode === mode;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+    }
+
+    function openReadyLookStudioForItem(itemId) {
+      studioAnchorId = itemId;
+      studioSelectedByCat = {};
+      setStudioStatus('');
+      switchTab('ready-looks');
+      const sec = document.getElementById('tab-ready-looks');
+      if (sec && typeof sec.scrollIntoView === 'function') {
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function selectStudioAnchor(itemId) {
+      studioAnchorId = itemId;
+      studioSelectedByCat = {};
+      setStudioStatus('');
+      renderReadyLookStudio();
+    }
+
+    function selectStudioMatch(cat, itemId) {
+      studioSelectedByCat[cat] = itemId;
+      setStudioStatus('');
+      renderReadyLookStudio();
+    }
+
+    function selectStudioUserPhoto(idx) {
+      normalizeAllUserPhotos();
+      if (!state.userPhotos || !state.userPhotos[idx]) return;
+      state.selectedUserPhotoIdx = idx;
+      saveProfile();
+      renderUserPhotos();
+      renderReadyLookStudio();
+    }
+
+    async function uploadUserPhotosFromStudio(event) {
+      await uploadUserPhotos(event);
+      renderReadyLookStudio();
+    }
+
+    function getActiveStudioSelection() {
+      const season = (document.getElementById('season')?.value) || state.season || 'winter';
+      const wardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
+      let anchor = studioAnchorId ? findWardrobeItem(studioAnchorId) : null;
+      if (!anchor) {
+        anchor = wardrobe.find(it => getItemPhoto(it) !== null) || wardrobe[0] || null;
+        studioAnchorId = anchor ? anchor.id : null;
+      }
+      const matchGroups = getStudioMatchesForAnchor(anchor, season);
+      for (const group of matchGroups) {
+        const cur = studioSelectedByCat[group.cat];
+        const stillValid = cur === '__none__' || (cur !== undefined && cur !== null && group.options.some(o => String(o.item.id) === String(cur)));
+        if (!stillValid) {
+          if (group.cat === 'outer' && season === 'summer') {
+            studioSelectedByCat[group.cat] = '__none__';
+          } else {
+            studioSelectedByCat[group.cat] = group.options[0] ? group.options[0].item.id : '__none__';
+          }
+        }
+      }
+      const selectedItems = [];
+      const itemByCat = {};
+      if (anchor) {
+        selectedItems.push(anchor);
+        itemByCat[anchor.cat] = anchor;
+      }
+      for (const group of matchGroups) {
+        const chosenId = studioSelectedByCat[group.cat];
+        if (chosenId && chosenId !== '__none__') {
+          const found = group.options.find(o => String(o.item.id) === String(chosenId));
+          if (found) {
+            selectedItems.push(found.item);
+            itemByCat[group.cat] = found.item;
+          }
+        }
+      }
+      return { season, anchor, matchGroups, selectedItems, itemByCat };
+    }
+
+    function renderReadyLookStudio() {
+      const selectEl = document.getElementById('studio-anchor-select');
+      const stripEl = document.getElementById('studio-anchor-strip');
+      const userPhotoBar = document.getElementById('studio-user-photo-bar');
+      const matchesEl = document.getElementById('studio-matches-container');
+      const summaryEl = document.getElementById('studio-summary-bar');
+      if (!selectEl || !matchesEl) return;
+
+      const wardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
+      if (!wardrobe.length) {
+        selectEl.innerHTML = '<option value="">הארון ריק</option>';
+        if (stripEl) stripEl.innerHTML = '';
+        matchesEl.innerHTML = '<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">הוסיפי פריטים בארון כדי להתחיל להתאים ולייצר תמונות.</div>';
+        if (summaryEl) summaryEl.innerHTML = '';
+        updateStudioGenModeUI();
+        return;
+      }
+
+      const { season, anchor, matchGroups, selectedItems, itemByCat } = getActiveStudioSelection();
+
+      selectEl.innerHTML = wardrobe.map(it => {
+        const sel = anchor && String(it.id) === String(anchor.id) ? 'selected' : '';
+        const catLbl = CAT_LABELS[it.cat] || it.cat;
+        const noPic = getItemPhoto(it) ? '' : ' (ללא תמונה)';
+        return `<option value="${escapeHtml(it.id)}" ${sel}>[${escapeHtml(catLbl)}] ${escapeHtml(it.name)}${noPic}</option>`;
+      }).join('');
+
+      if (stripEl) {
+        stripEl.innerHTML = wardrobe.map(it => {
+          const isSel = anchor && String(it.id) === String(anchor.id);
+          const photo = getItemPhoto(it);
+          const safeId = escapeHtml(it.id);
+          return `
+            <button type="button" onclick="selectStudioAnchor('${safeId}')" title="${escapeHtml(it.name)}" class="flex items-center gap-1.5 p-1 pr-2 rounded-xl border shrink-0 max-w-[155px] cursor-pointer transition ${isSel ? 'border-[var(--primary)] bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'}">
+              ${photo
+                ? `<img src="${photo}" class="w-8 h-8 rounded-lg object-cover shrink-0 bg-white/5" />`
+                : `<span class="w-8 h-8 rounded-lg bg-[var(--background)] flex items-center justify-center text-xs shrink-0">👕</span>`
+              }
+              <span class="text-[11px] truncate font-medium">${escapeHtml(it.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      normalizeAllUserPhotos();
+      if (userPhotoBar) {
+        const photos = state.userPhotos || [];
+        const activeIdx = clampVal(state.selectedUserPhotoIdx || 0, 0, Math.max(0, photos.length - 1));
+        if (!photos.length) {
+          userPhotoBar.innerHTML = '<div class="text-[11px] text-[var(--muted-foreground)]">עדיין לא הועלתה תמונת גוף — לחצי על "+ העלי תמונה שלך" כדי לייצר תמונה עלייך.</div>';
+        } else {
+          userPhotoBar.innerHTML = photos.map((p, idx) => {
+            const isSel = idx === activeIdx;
+            return `
+              <button type="button" onclick="selectStudioUserPhoto(${idx})" title="בחרי תמונה ${idx + 1}" class="relative rounded-xl overflow-hidden border-2 transition cursor-pointer shrink-0 ${isSel ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/40' : 'border-[var(--border)] opacity-75 hover:opacity-100'}">
+                <img src="${p.src}" class="w-12 h-16 object-cover block" />
+                ${isSel ? '<span class="absolute bottom-0 inset-x-0 bg-[var(--primary)] text-[var(--primary-foreground)] text-[9px] font-bold text-center">פעילה</span>' : ''}
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
+      if (!matchGroups.length) {
+        matchesEl.innerHTML = '<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">אין עדיין פריטים משלימים בקטגוריות האחרות בארון — אפשר להוסיף פריטים או לייצר תמונה עם פריט הבסיס בלבד.</div>';
+      } else {
+        matchesEl.innerHTML = matchGroups.map(group => {
+          const chosenId = studioSelectedByCat[group.cat];
+          const isNone = chosenId === '__none__';
+          return `
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="font-bold text-[var(--primary)]">${escapeHtml(group.label)} (${group.options.length} אופציות מהארון)</div>
+                <button type="button" onclick="selectStudioMatch('${group.cat}', '__none__')" class="px-2.5 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer ${isNone ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'}">🚫 ללא חלק זה</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                ${group.options.map(opt => {
+                  const isSel = !isNone && String(opt.item.id) === String(chosenId);
+                  const photo = getItemPhoto(opt.item);
+                  const safeId = escapeHtml(opt.item.id);
+                  return `
+                    <button type="button" onclick="selectStudioMatch('${group.cat}', '${safeId}')" class="text-right p-2 rounded-xl border flex items-start gap-2.5 transition cursor-pointer ${isSel ? 'border-[var(--primary)] bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]/70'}">
+                      ${photo
+                        ? `<img src="${photo}" class="w-14 h-16 rounded-lg object-cover bg-white/5 shrink-0 border border-[var(--border)]" />`
+                        : `<div class="w-14 h-16 rounded-lg bg-[var(--background)] border border-dashed border-[var(--border)] flex items-center justify-center text-[10px] text-[var(--muted-foreground)] shrink-0 text-center px-1">ללא תמונה</div>`
+                      }
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-start justify-between gap-1">
+                          <span class="text-xs font-semibold leading-tight line-clamp-2">${escapeHtml(opt.item.name)}</span>
+                          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${opt.percent >= 82 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]'}">${opt.percent}%</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-[10px] text-[var(--muted-foreground)]">
+                          <span class="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${opt.attrs.color.hex}"></span>
+                          <span class="truncate">${escapeHtml(opt.attrs.color.label)} · ${escapeHtml(opt.attrs.fabric.label)} · ${escapeHtml(opt.attrs.texture.label)}</span>
+                        </div>
+                        <div class="text-[10px] text-[var(--primary)] leading-snug">${escapeHtml(opt.reasonText)}</div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (summaryEl && anchor) {
+        const isDressMode = Boolean(itemByCat.dress);
+        const harmony = scoreComboHarmony({
+          top: itemByCat.top || itemByCat.dress || anchor,
+          bottom: itemByCat.bottom || null,
+          outer: itemByCat.outer || null,
+          shoes: itemByCat.shoes || null,
+          season
+        });
+        const guide = buildHowToWearGuide({
+          top: itemByCat.top || null,
+          bottom: itemByCat.bottom || null,
+          outer: itemByCat.outer || null,
+          dress: itemByCat.dress || null,
+          shoes: itemByCat.shoes || null,
+          isDressMode,
+          shape: state.shape,
+          season
+        });
+        summaryEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-[var(--foreground)]">סיכום השילוב שייווצר (${selectedItems.length} פריטים):</div>
+            <span class="text-[11px] text-[var(--primary)] font-semibold">${escapeHtml(harmony.colorReason)} · ${escapeHtml(harmony.textureReason)}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${selectedItems.map(it => {
+              const isAnchor = String(it.id) === String(anchor.id);
+              const attrs = inferItemAttributes(it);
+              return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--card)] border ${isAnchor ? 'border-[var(--primary)] font-bold' : 'border-[var(--border)]'} text-[11px]">
+                <span class="inline-block w-2 h-2 rounded-full border border-black/20" style="background:${attrs.color.hex}"></span>
+                <span>${isAnchor ? '⭐ ' : ''}${escapeHtml(it.name)}</span>
+              </span>`;
+            }).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${(guide.quickChips || []).map(ch => `<span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--muted-foreground)]">${escapeHtml(ch)}</span>`).join('')}
+          </div>
+        `;
+      }
+
+      updateStudioGenModeUI();
+    }
+
+    function compressDataUrl(dataUrl, maxDim = 720, quality = 0.84) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof dataUrl !== 'string') return resolve(dataUrl);
+        try {
+          const img = new Image();
+          img.onerror = () => resolve(dataUrl);
+          img.onload = () => {
+            try {
+              const iw = img.naturalWidth || img.width || 1;
+              const ih = img.naturalHeight || img.height || 1;
+              const scale = Math.min(1, maxDim / Math.max(iw, ih));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(iw * scale));
+              canvas.height = Math.max(1, Math.round(ih * scale));
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return resolve(dataUrl);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality) || dataUrl);
+            } catch {
+              resolve(dataUrl);
+            }
+          };
+          img.src = dataUrl;
+        } catch {
+          resolve(dataUrl);
+        }
+      });
+    }
+
+    async function composeLocalReadyLookDataUrl(userPhotoObj, selectedItems) {
+      const userImg = await loadImgEl(userPhotoObj.src);
+      const cw = 480;
+      const ratio = (userImg.naturalHeight || userImg.height || 400) / Math.max(1, userImg.naturalWidth || userImg.width || 300);
+      const ch = clampVal(Math.round(cw * ratio), 320, 760);
+
+      const zoneCats = new Set(['dress', 'bottom', 'top', 'outer']);
+      const layeredItems = (selectedItems || []).filter(it => it && zoneCats.has(it.cat) && getItemPhoto(it));
+      const stripItems = (selectedItems || []).filter(it => it && (!zoneCats.has(it.cat) || !getItemPhoto(it)));
+      const stripH = stripItems.length ? 86 : 0;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch + stripH;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(userImg, 0, 0, cw, ch);
+
+      const topZone = userPhotoObj.zones?.top || DEFAULT_BODY_ZONES.top;
+      const lum = sampleRegionBrightness(
+        ctx,
+        (topZone.x - topZone.w / 2) * cw,
+        (topZone.y - topZone.h / 2) * ch,
+        topZone.w * cw,
+        topZone.h * ch
+      );
+      const lightFactor = clampVal(0.88 + (lum - 0.5) * 0.44, 0.86, 1.16);
+
+      const order = { dress: 0, bottom: 1, top: 2, outer: 3 };
+      const sorted = [...layeredItems].sort((a, b) => (order[a.cat] ?? 9) - (order[b.cat] ?? 9));
+
+      for (const item of sorted) {
+        const src = getItemPhoto(item);
+        const gCanvas = await prepareGarmentCanvas(src, item.cat, true).catch(() => null);
+        if (!gCanvas) continue;
+        const zone = userPhotoObj.zones?.[item.cat] || DEFAULT_BODY_ZONES[item.cat] || DEFAULT_BODY_ZONES.top;
+        const drawW = zone.w * cw;
+        const drawH = zone.h * ch;
+        ctx.save();
+        ctx.translate(zone.x * cw, zone.y * ch);
+        ctx.rotate(((zone.rot || 0) * Math.PI) / 180);
+        ctx.globalAlpha = 0.94;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+        try { ctx.filter = `brightness(${lightFactor.toFixed(2)})`; } catch {}
+        ctx.drawImage(gCanvas, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+      }
+
+      if (stripH > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.fillRect(0, ch, cw, stripH);
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+        ctx.strokeRect(0, ch, cw, 1);
+        const slotW = Math.floor(cw / Math.max(1, stripItems.length));
+        for (let i = 0; i < stripItems.length; i++) {
+          const it = stripItems[i];
+          const x = i * slotW + 8;
+          const photo = getItemPhoto(it);
+          if (photo) {
+            try {
+              const pImg = await loadImgEl(photo);
+              ctx.drawImage(pImg, x, ch + 8, 52, 52);
+            } catch {}
+          } else {
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(x, ch + 8, 52, 52);
+          }
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'left';
+          const shortName = (it.name || '').slice(0, 14);
+          ctx.fillText(shortName, x + 58, ch + 38);
+        }
+        ctx.restore();
+      }
+
+      return canvas.toDataURL('image/jpeg', 0.86);
+    }
+
+    async function generateReadyLookImage(overrideMode = null) {
+      if (studioGenerating) return;
+      const { season, anchor, selectedItems, itemByCat } = getActiveStudioSelection();
+      if (!anchor) {
+        setStudioStatus('בחרי פריט בסיס מהארון לפני הייצור.', true);
+        return;
+      }
+      const userPhoto = getActiveUserPhoto();
+      if (!userPhoto) {
+        setStudioStatus('כדי לייצר תמונה שלך, העלי תחילה תמונת גוף שלך בכפתור "+ העלי תמונה שלך" למעלה.', true);
+        return;
+      }
+
+      const mode = overrideMode || getEffectiveStudioGenMode();
+      const btn = document.getElementById('btn-generate-ready-look');
+      const prevBtnText = btn ? btn.textContent : '';
+      studioGenerating = true;
+      if (btn) btn.textContent = '⏳ מייצר תמונה...';
+
+      try {
+        let outSrc = null;
+        const isDressMode = Boolean(itemByCat.dress);
+        const harmony = scoreComboHarmony({
+          top: itemByCat.top || itemByCat.dress || anchor,
+          bottom: itemByCat.bottom || null,
+          outer: itemByCat.outer || null,
+          shoes: itemByCat.shoes || null,
+          season
+        });
+        const guide = buildHowToWearGuide({
+          top: itemByCat.top || null,
+          bottom: itemByCat.bottom || null,
+          outer: itemByCat.outer || null,
+          dress: itemByCat.dress || null,
+          shoes: itemByCat.shoes || null,
+          isDressMode,
+          shape: state.shape,
+          season
+        });
+
+        if (mode === 'ai') {
+          const geminiKey = (document.getElementById('gemini-key')?.value || '').trim() || localStorage.getItem('gemini_api_key');
+          if (!geminiKey) {
+            setStudioStatus(
+              'כדי לייצר הדמיית AI ריאליסטית, הזיני Gemini API Key בלשונית "2. הארון שלי". לחילופין אפשר לייצר מיד בחינם: ' +
+              '<button type="button" onclick="generateReadyLookImage(\'local\')" class="mr-1 px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">🪞 ייצר עכשיו כהדמיה מיידית על התמונה שלי</button>',
+              true,
+              true
+            );
+            return;
+          }
+
+          setStudioStatus('✨ מייצר תמונה ריאליסטית ב-AI ושומר בהמלצות מוכנות...');
+          const userBase64 = userPhoto.src.includes(',') ? userPhoto.src.split(',')[1] : userPhoto.src;
+          const itemsWithPhotos = selectedItems.filter(it => getItemPhoto(it));
+          const itemParts = itemsWithPhotos.map(it => {
+            const p = getItemPhoto(it);
+            return {
+              inline_data: {
+                mime_type: 'image/jpeg',
+                data: p.includes(',') ? p.split(',')[1] : p
+              }
+            };
+          });
+          const itemDesc = selectedItems.map(it => {
+            const attrs = inferItemAttributes(it);
+            return `${CAT_LABELS[it.cat] || it.cat}: ${it.name} (${attrs.color.en}, ${attrs.fabric.en}, ${attrs.texture.en})`;
+          }).join('; ');
+          const stylingPrompt = `Virtual try-on fashion photo: Dress the person in the first photo in this cohesive outfit combining: ${itemDesc}. Style naturally (${(guide.quickChips || []).join(', ')}). Keep the person's exact face, hair, body shape, pose, and natural lighting consistent. Render realistic fabric drape, folds, and shadows.`;
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: stylingPrompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: userBase64 } },
+                  ...itemParts
+                ]
+              }],
+              generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            })
+          });
+
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const msg = json.error?.message || String(res.status);
+            const isBilling = res.status === 403 || res.status === 429 || /billing|quota|free tier|not available/i.test(msg);
+            setStudioStatus(
+              (isBilling
+                ? 'יצירת תמונה ב-AI (gemini-3.1-flash-image) דורשת חשבון חיוב פעיל ב-Google AI Studio.'
+                : `שגיאת AI: ${escapeHtml(msg)}`) +
+              ' <button type="button" onclick="generateReadyLookImage(\'local\')" class="mr-1 px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">🪞 ייצר עכשיו כהדמיה מיידית על התמונה שלי</button>',
+              true,
+              true
+            );
+            return;
+          }
+
+          const parts = json.candidates?.[0]?.content?.parts || [];
+          const imgPart = parts.find(p => p.inlineData || p.inline_data);
+          const inlineObj = imgPart ? (imgPart.inlineData || imgPart.inline_data) : null;
+          if (!inlineObj || !inlineObj.data) {
+            setStudioStatus(
+              'המודל לא החזיר תמונה הפעם. <button type="button" onclick="generateReadyLookImage(\'local\')" class="mr-1 px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">🪞 ייצר כהדמיה מיידית על התמונה שלי</button>',
+              true,
+              true
+            );
+            return;
+          }
+          const mime = inlineObj.mimeType || inlineObj.mime_type || 'image/png';
+          outSrc = `data:${mime};base64,${inlineObj.data}`;
+        } else {
+          setStudioStatus('🪞 מרכיב תמונה מיידית על התמונה שלך...');
+          outSrc = await composeLocalReadyLookDataUrl(userPhoto, selectedItems);
+        }
+
+        const finalImg = await compressDataUrl(outSrc, 720, 0.84);
+        const itemIds = {
+          top: itemByCat.top ? itemByCat.top.id : '__none__',
+          bottom: itemByCat.bottom ? itemByCat.bottom.id : '__none__',
+          outer: itemByCat.outer ? itemByCat.outer.id : '__none__',
+          dress: itemByCat.dress ? itemByCat.dress.id : '__none__',
+          shoes: itemByCat.shoes ? itemByCat.shoes.id : '__none__'
+        };
+        const itemSnapshots = selectedItems.map(it => {
+          const attrs = inferItemAttributes(it);
+          return {
+            id: it.id,
+            name: it.name,
+            cat: it.cat,
+            colorLabel: attrs.color.label,
+            colorHex: attrs.color.hex,
+            fabricLabel: attrs.fabric.label,
+            textureLabel: attrs.texture.label
+          };
+        });
+
+        const readyEntry = {
+          id: generateItemId(),
+          img: finalImg,
+          method: mode === 'ai' ? 'ai' : 'local',
+          anchorId: anchor.id,
+          itemIds,
+          itemSnapshots,
+          harmonyScore: harmony.score,
+          harmonyReason: `${harmony.colorReason} · ${harmony.textureReason}`,
+          quickChips: guide.quickChips || [],
+          favorite: false,
+          createdAt: Date.now()
+        };
+
+        normalizeReadyLooks();
+        state.readyLooks.unshift(readyEntry);
+        saveProfile();
+        if (driveToken) syncToGoogleDrive();
+        renderReadyLooksCount();
+        renderReadyLooksGallery();
+        setStudioStatus(`✓ התמונה נוצרה והתווספה ל"המלצות מוכנות"! (${mode === 'ai' ? 'הדמיית AI' : 'הדמיה מיידית'})`);
+        const gallery = document.getElementById('ready-looks-gallery');
+        if (gallery && typeof gallery.scrollIntoView === 'function') {
+          gallery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (err) {
+        setStudioStatus(`שגיאה בייצור התמונה: ${escapeHtml(err && err.message ? err.message : 'שגיאה לא ידועה')}`, true);
+      } finally {
+        studioGenerating = false;
+        if (btn) btn.textContent = prevBtnText || '🎨 ייצר תמונה שלי והוסף להמלצות מוכנות';
+      }
+    }
+
+    function renderReadyLooksCount() {
+      normalizeReadyLooks();
+      const count = state.readyLooks.length;
+      const tabCountEl = document.getElementById('ready-looks-count');
+      if (tabCountEl) tabCountEl.textContent = String(count);
+      const galCountEl = document.getElementById('ready-looks-gallery-count');
+      if (galCountEl) galCountEl.textContent = String(count);
+    }
+
+    function setReadyLooksFilter(filter) {
+      readyLooksFilter = filter === 'favorite' ? 'favorite' : 'all';
+      document.querySelectorAll('.ready-looks-filter-btn').forEach(btn => {
+        const active = btn.dataset.readyFilter === readyLooksFilter;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('bg-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--primary-foreground)]', active);
+        btn.classList.toggle('border-[var(--border)]', !active);
+        btn.classList.toggle('bg-[var(--background)]', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      renderReadyLooksGallery();
+    }
+
+    function toggleReadyLookFavorite(id) {
+      normalizeReadyLooks();
+      const entry = state.readyLooks.find(x => String(x.id) === String(id));
+      if (!entry) return;
+      entry.favorite = !entry.favorite;
+      saveProfile();
+      renderReadyLooksGallery();
+    }
+
+    function removeReadyLook(id) {
+      normalizeReadyLooks();
+      state.readyLooks = state.readyLooks.filter(x => String(x.id) !== String(id));
+      saveProfile();
+      renderReadyLooksCount();
+      renderReadyLooksGallery();
+      if (driveToken) syncToGoogleDrive();
+    }
+
+    function applyReadyLookToLook1(id) {
+      normalizeReadyLooks();
+      const entry = state.readyLooks.find(x => String(x.id) === String(id));
+      if (!entry) return;
+      const ids = entry.itemIds || {};
+      const hasDress = ids.dress && ids.dress !== '__none__';
+      currentLook1.mode = hasDress ? 'dress' : 'separates';
+      currentLook1.topId = ids.top || '__none__';
+      currentLook1.bottomId = ids.bottom || '__none__';
+      currentLook1.outerId = ids.outer || '__none__';
+      currentLook1.dressId = ids.dress || '__none__';
+      currentLook1.shoesId = ids.shoes || '__none__';
+      currentLook1.showTop = ids.top !== '__none__';
+      currentLook1.showBottom = ids.bottom !== '__none__';
+      currentLook1.showOuter = Boolean(ids.outer && ids.outer !== '__none__');
+      currentLook1.showDress = Boolean(hasDress);
+      look1PinnedAfterAdd = true;
+      saveProfile();
+      switchTab('outfits');
+    }
+
+    function downloadReadyLookImage(id) {
+      normalizeReadyLooks();
+      const entry = state.readyLooks.find(x => String(x.id) === String(id));
+      if (!entry || !entry.img) return;
+      const a = document.createElement('a');
+      a.href = entry.img;
+      a.download = `stylist-look-${entry.id}.jpg`;
+      if (document.body && typeof document.body.appendChild === 'function') document.body.appendChild(a);
+      a.click();
+      if (typeof a.remove === 'function') a.remove();
+    }
+
+    function renderReadyLooksGallery() {
+      const gallery = document.getElementById('ready-looks-gallery');
+      if (!gallery) return;
+      normalizeReadyLooks();
+      const list = readyLooksFilter === 'favorite'
+        ? state.readyLooks.filter(x => x.favorite)
+        : state.readyLooks;
+
+      if (!list.length) {
+        gallery.innerHTML = `<div class="col-span-full p-6 text-center rounded-xl bg-[var(--background)] border border-dashed border-[var(--border)] text-[var(--muted-foreground)]">${readyLooksFilter === 'favorite' ? 'אין עדיין המלצות מוכנות שסומנו כמועדפות.' : 'עדיין לא נוצרו תמונות — בחרי פריט בסיס, בדקי את ההתאמות למעלה ולחצי על "ייצר תמונה שלי".'}</div>`;
+        return;
+      }
+
+      gallery.innerHTML = list.map(entry => {
+        const safeId = escapeHtml(entry.id);
+        const dateStr = new Date(entry.createdAt || Date.now()).toLocaleDateString('he-IL');
+        const methodBadge = entry.method === 'ai' ? '✨ הדמיית AI' : '🪞 הדמיה מיידית';
+        return `
+          <div class="rounded-2xl bg-[var(--background)] border border-[var(--border)] overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="relative bg-black/5">
+                <img src="${entry.img}" onclick="openLightbox('${entry.img}')" class="w-full h-72 object-contain cursor-zoom-in block" title="לחצי להגדלה" />
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--card)]/90 border border-[var(--border)]">${methodBadge}</span>
+                <button type="button" onclick="toggleReadyLookFavorite('${safeId}')" title="${entry.favorite ? 'הסר ממועדפים' : 'הוסף למועדפים'}" class="absolute top-2 left-2 w-8 h-8 rounded-full bg-[var(--card)]/90 border border-[var(--border)] flex items-center justify-center text-sm cursor-pointer">${entry.favorite ? '❤️' : '🤍'}</button>
+              </div>
+              <div class="p-3 space-y-2">
+                <div class="flex items-center justify-between text-[10px] text-[var(--muted-foreground)]">
+                  <span>נוצר ב-${escapeHtml(dateStr)}</span>
+                  <span>${(entry.itemSnapshots || []).length} פריטים</span>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  ${(entry.itemSnapshots || []).map(sn => `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px]">
+                      <span class="inline-block w-2 h-2 rounded-full border border-black/20" style="background:${escapeHtml(sn.colorHex || '#ccc')}"></span>
+                      <span>${escapeHtml(sn.name)}</span>
+                    </span>
+                  `).join('')}
+                </div>
+                ${entry.harmonyReason ? `<div class="text-[11px] text-[var(--primary)] leading-snug">${escapeHtml(entry.harmonyReason)}</div>` : ''}
+                ${(entry.quickChips && entry.quickChips.length) ? `
+                  <div class="flex flex-wrap gap-1">
+                    ${entry.quickChips.map(ch => `<span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[10px] text-[var(--muted-foreground)]">${escapeHtml(ch)}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            <div class="p-2.5 pt-0 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button type="button" onclick="applyReadyLookToLook1('${safeId}')" class="flex-1 px-2.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90 cursor-pointer">✨ פתח בלוק 1</button>
+              <button type="button" onclick="downloadReadyLookImage('${safeId}')" title="הורד תמונה" class="px-2.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">⬇️</button>
+              <button type="button" onclick="removeReadyLook('${safeId}')" title="מחק המלצה" class="px-2.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReadyLooksTab() {
+      renderReadyLookStudio();
+      renderReadyLooksCount();
+      renderReadyLooksGallery();
+    }
+
     // Init
     async function initApp() {
       const versionBadge = document.getElementById('app-version-badge');
@@ -5327,6 +6218,7 @@ ${itemsSummary}
       renderWardrobe();
       renderUserPhotos();
       renderInspirationCount();
+      renderReadyLooksCount();
       syncInspFormControls(true);
       initCalibratorDrag();
       checkVersionBackup();
