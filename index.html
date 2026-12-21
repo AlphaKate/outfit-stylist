@@ -88,7 +88,7 @@
       <div>
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight">סטייליסט אישי</h1>
-          <span id="app-version-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.16</span>
+          <span id="app-version-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-mono">v3.17</span>
         </div>
         <p class="text-xs text-[var(--muted-foreground)] mt-1">התאמת לוקים לפי מידות, מבנה גוף, עונה, הארון שלך ואתרי קניות מועדפים</p>
       </div>
@@ -784,7 +784,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.16';
+    const APP_VERSION = 'v3.17';
     const SHAPE_TIPS = {
       hourglass: 'מבנה שעון חול: הדגישי את המותן עם גזרות גבוהות, שמלות מעטפת וחגורות. הימנעי מגזרות שק רחבות שמסתירות את קו המותן.',
       pear: 'מבנה אגס: משכי תשומת לב לחלק העליון עם צווארונים מעניינים, הדפסים וז׳קטים מובנים, ושלבי מכנסיים בגזרה ישרה או מתרחבת קלות בצבעים כהים.',
@@ -1850,28 +1850,30 @@
         const searchUrl = item.url || (/shein/i.test(item.name) ? `https://il.shein.com/pdsearch/${encodeURIComponent(item.name)}/` : `https://www.google.com/search?q=${encodeURIComponent(item.name)}`);
         return `
         <div class="flex flex-col justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="font-semibold flex flex-wrap items-center gap-1.5">
+          <div class="space-y-2">
+            <div class="space-y-1">
+              <div class="font-semibold flex flex-wrap items-center gap-1.5 leading-snug">
                 <span>${escapeHtml(item.name)}</span>
                 ${missingPhotos ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">להשלמה בהמשך</span>' : ''}
               </div>
-              <div class="text-[var(--muted-foreground)] mt-0.5">${SEASON_LABELS[item.season] || ''}</div>
-              <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[10px] text-[var(--muted-foreground)]">
-                <span class="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${attrs.color.hex}"></span>
-                <span>${escapeHtml(attrs.color.label)} · ${escapeHtml(attrs.fabric.label)} · ${escapeHtml(attrs.texture.label)}</span>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
+                <span>${SEASON_LABELS[item.season] || ''}</span>
+                <span class="inline-flex items-center gap-1 text-[10px]">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${attrs.color.hex}"></span>
+                  <span>${escapeHtml(attrs.color.label)} · ${escapeHtml(attrs.fabric.label)} · ${escapeHtml(attrs.texture.label)}</span>
+                </span>
               </div>
-              <div class="flex flex-wrap items-center gap-2 mt-0.5">
+              <div class="flex flex-wrap items-center gap-3 pt-0.5">
                 <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener" class="text-[11px] text-[var(--primary)] underline">${item.url ? 'קישור למוצר ↗' : 'חפש באתר ↗'}</a>
                 <button type="button" onclick="fetchItemDetails('${safeId}')" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--primary)] underline cursor-pointer">🔍 זהה פרטים</button>
               </div>
-              ${showDetails && item.details ? `<div class="mt-1.5 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">${escapeHtml(item.details)}</div>` : ''}
             </div>
-            <div class="flex flex-wrap items-center gap-1 shrink-0">
-              <button type="button" onclick="openReadyLookStudioForItem('${safeId}')" title="ייצר תמונה שלי עם פריט זה והתאמות מהארון" class="text-[11px] px-2 py-1 rounded-full border border-[var(--primary)]/60 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">🎨 צור תמונה</button>
-              <button type="button" onclick="tryWardrobeItemInLook('${safeId}')" title="נסי פריט זה בלוק" class="text-[11px] px-2 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">✨ בלוק</button>
-              <button type="button" onclick="removeWardrobeItem('${safeId}')" title="מחק מהארון" class="text-[11px] px-2 py-1 rounded-full border border-[var(--border)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition cursor-pointer">🗑️ מחק</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="openReadyLookStudioForItem('${safeId}')" title="ייצר תמונה שלי עם פריט זה והתאמות מהארון" class="text-[11px] px-2.5 py-1 rounded-full border border-[var(--primary)]/60 bg-[var(--primary)]/10 text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">🎨 צור תמונה</button>
+              <button type="button" onclick="tryWardrobeItemInLook('${safeId}')" title="נסי פריט זה בלוק" class="text-[11px] px-2.5 py-1 rounded-full border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] transition cursor-pointer">✨ בלוק</button>
+              <button type="button" onclick="removeWardrobeItem('${safeId}')" title="מחק מהארון" class="text-[11px] px-2.5 py-1 rounded-full border border-[var(--border)] text-[var(--error)] hover:bg-[var(--error)] hover:text-white transition cursor-pointer">🗑️ מחק</button>
             </div>
+            ${showDetails && item.details ? `<div class="w-full p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] leading-relaxed text-[var(--muted-foreground)]">${escapeHtml(item.details)}</div>` : ''}
           </div>
           <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--border)] text-center text-[11px]">
             ${renderSlot(item, 'imgWhiteBalance', 'דף לבן')}
